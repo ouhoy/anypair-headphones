@@ -1,4 +1,4 @@
-// SOUNDPEATS control frames, the same ones ../Protocol.swift describes. Confirmed on a Space Pro
+// SOUNDPEATS control frames, the same ones ../mac/Protocol.swift describes. Confirmed on a Space Pro
 // (firmware ZKLXSPACEPRO_20250701_v1.0.17) and a C30 (firmware S22_20251209_v0.7.5):
 //   send   FF 04 00 <len> 00 0A 03 <op> <payload>
 //   reply  FF 04 00 <len> 00 0A 83 <op> 00 <value>
