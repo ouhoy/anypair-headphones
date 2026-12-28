@@ -1,4 +1,4 @@
-// Replays bytes captured from the real headphones. Run by build.sh.
+// Replays bytes captured from real headphones: a Space Pro, and an H3 (recorded by OpenPeats and PairFree). Run by build.sh.
 func check(_ ok: Bool, _ what: String) { precondition(ok, what) }
 
 check(frame(Setting.noise.setOpcode, [1]) == [0xFF, 4, 0, 1, 0, 0x0A, 3, 0x11, 1], "set noise frame")
@@ -13,4 +13,9 @@ let glued = r.feed([0x00, 0xFF, 0x12] + battery60 + firmware + dualOn)
 check(glued.map(\.setting) == [.battery, .dualDevice] && glued.map(\.value) == [60, 1], "glued frames with junk")
 check(r.feed(Array(battery60[..<7])).isEmpty, "half a frame yields nothing")
 check(r.feed(Array(battery60[7...])).first?.value == 60, "rest of the frame completes it")
+
+let h3Transparency: [UInt8] = [0xFF, 3, 0, 2, 0, 0x0A, 0x83, 0x10, 0, 2]
+let h3BatteryUnknown: [UInt8] = [0xFF, 3, 0, 2, 0, 0x0A, 0x83, 0x06, 0, 0xFF]
+let h3 = r.feed(h3BatteryUnknown + h3Transparency)
+check(h3.map(\.setting) == [.noise] && h3.map(\.value) == [2], "H3 replies, without its unknown battery")
 print("protocol check passed")

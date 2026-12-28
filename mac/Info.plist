@@ -5,8 +5,8 @@
 <key>CFBundleExecutable</key><string>SpacePro</string>
 <key>CFBundleName</key><string>Space Pro</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
-<key>NSBluetoothAlwaysUsageDescription</key><string>Controls your SOUNDPEATS Space Pro headphones.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Controls your SOUNDPEATS headphones.</string>
 </dict></plist>

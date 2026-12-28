@@ -40,6 +40,9 @@ import SwiftUI
     enum Link { case connecting, ready, silent, disconnected }
     @Published private(set) var link = Link.connecting
     @Published private(set) var values: [Setting: UInt8] = [:]
+    @Published private(set) var name: String?
+    /// The settings this model has: the ones it answers. All of them until it has been asked.
+    @Published private(set) var supported = Set(Setting.allCases)
 
     private var channel: IOBluetoothRFCOMMChannel?
     private var openResult: IOReturn?
@@ -58,7 +61,7 @@ import SwiftUI
     }
 
     @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        if Self.isSpacePro(device) { hold(4) }
+        if Self.isSoundpeats(device) { hold(4) }
     }
 
     private func hold(_ seconds: Double) { holdUntil = max(holdUntil, Date(timeIntervalSinceNow: seconds)) }
@@ -87,11 +90,16 @@ import SwiftUI
     private func run() async {
         var failures = 0
         while !Task.isCancelled {
-            guard let device = Self.device, device.isConnected() else {
+            guard let device = Self.device else {
                 hangUp()
                 (link, values, failures) = (.disconnected, [:], 0)
                 try? await Task.sleep(for: .seconds(1))
                 continue
+            }
+            if device.name != name { // a different pair than last time
+                hangUp()
+                (name, values, supported) = (device.name, [:], Set(Setting.allCases))
+                link = .connecting
             }
             if Date() < holdUntil {
                 hangUp()
@@ -105,11 +113,13 @@ import SwiftUI
             let opened = channel != nil, before = replyCount
             if opened {
                 for s in Setting.allCases { await request(frame(s.rawValue)) }
+                // A dropped request looks just like a setting the model doesn't have, so ask twice before hiding it.
+                if link != .ready { for s in Setting.allCases where values[s] == nil { await request(frame(s.rawValue)) } }
                 if Task.isCancelled { return }
             }
             if replyCount > before {
                 failures = 0
-                link = values.count == Setting.allCases.count ? .ready : .connecting
+                (link, supported) = (.ready, Set(values.keys))
                 try? await Task.sleep(for: .seconds(1))
             } else if Date() >= holdUntil {
                 hangUp()
@@ -120,20 +130,33 @@ import SwiftUI
         }
     }
 
-    // ponytail: matched by name; compare addressString if you ever own two of these.
-    private static func isSpacePro(_ device: IOBluetoothDevice) -> Bool {
-        device.name?.localizedCaseInsensitiveContains("Space Pro") == true
+    private static func isSoundpeats(_ device: IOBluetoothDevice) -> Bool {
+        device.name?.localizedCaseInsensitiveContains("SOUNDPEATS") == true
     }
+    // ponytail: the first one connected; add a picker if anyone wears two at once.
     private static var device: IOBluetoothDevice? {
-        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice])?.first(where: isSpacePro)
+        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice])?.first { isSoundpeats($0) && $0.isConnected() }
+    }
+
+    /// The channel of the headphones' serial port service. It differs by model: 1 on a Space Pro, 11 on an H3.
+    private func controlChannel(_ device: IOBluetoothDevice) async -> BluetoothRFCOMMChannelID {
+        var id: BluetoothRFCOMMChannelID = 1
+        func find() -> Bool {
+            device.getServiceRecord(for: IOBluetoothSDPUUID(uuid16: 0x1101))?.getRFCOMMChannelID(&id) == kIOReturnSuccess
+        }
+        if find() { return id }
+        device.performSDPQuery(nil) // macOS has no record of this pair's services yet
+        for _ in 0..<20 where !find() && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        return id
     }
 
     private func open(_ device: IOBluetoothDevice) async {
         openResult = nil
         reader = FrameReader()
         var new: IOBluetoothRFCOMMChannel?
-        // Channel 1 is the headphones' serial port service (UUID 0x1101).
-        guard device.openRFCOMMChannelAsync(&new, withChannelID: 1, delegate: self) == kIOReturnSuccess else { return }
+        let id = await controlChannel(device)
+        if Task.isCancelled { return }
+        guard device.openRFCOMMChannelAsync(&new, withChannelID: id, delegate: self) == kIOReturnSuccess else { return }
         channel = new
         // The first open in a process can succeed without ever calling back, so give up early and let run()
         // retry. Opens that do call back take under a second.
@@ -181,7 +204,7 @@ struct Panel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Space Pro").font(.headline)
+                Text(headphones.link == .disconnected ? "Space Pro" : headphones.name ?? "Space Pro").font(.headline).lineLimit(1)
                 Spacer()
                 if headphones.link == .connecting { ProgressView().controlSize(.small) }
                 if let battery = headphones.values[.battery] {
@@ -195,14 +218,16 @@ struct Panel: View {
             }
             if headphones.link != .disconnected {
                 Group {
-                    Divider()
-                    Text("Noise Control").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    VStack(spacing: 2) {
-                        noise("Off", "person.fill", 0)
-                        noise("Transparency", "person.and.background.dotted", 2)
-                        noise("Noise Cancellation", "person.and.background.striped.horizontal", 1)
+                    if headphones.supported.contains(.noise) {
+                        Divider()
+                        Text("Noise Control").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        VStack(spacing: 2) {
+                            noise("Off", "person.fill", 0)
+                            noise("Transparency", "person.and.background.dotted", 2)
+                            noise("Noise Cancellation", "person.and.background.striped.horizontal", 1)
+                        }
                     }
-                    Divider()
+                    if !headphones.supported.isDisjoint(with: [.game, .movie, .dualDevice]) { Divider() }
                     toggle("Game Mode", .game)
                     toggle("Movie Mode", .movie)
                     toggle("Dual Device Connection", .dualDevice)
@@ -227,7 +252,7 @@ struct Panel: View {
 
     private var message: String? {
         switch headphones.link {
-        case .disconnected: "Not connected. Connect your Space Pro from the Bluetooth menu."
+        case .disconnected: "Not connected. Connect your headphones from the Bluetooth menu."
         case .silent: "The headphones aren't answering. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on."
         case .connecting, .ready: nil
         }
@@ -250,10 +275,12 @@ struct Panel: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func toggle(_ title: String, _ setting: Setting) -> some View {
-        Toggle(isOn: Binding { headphones.values[setting] == 1 } set: { headphones.set(setting, $0 ? 1 : 0) }) {
-            Text(title).frame(maxWidth: .infinity, alignment: .leading)
+    @ViewBuilder private func toggle(_ title: String, _ setting: Setting) -> some View {
+        if headphones.supported.contains(setting) {
+            Toggle(isOn: Binding { headphones.values[setting] == 1 } set: { headphones.set(setting, $0 ? 1 : 0) }) {
+                Text(title).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch).controlSize(.small)
         }
-        .toggleStyle(.switch).controlSize(.small)
     }
 }

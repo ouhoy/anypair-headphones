@@ -1,7 +1,9 @@
-// SOUNDPEATS control frames, as confirmed on a Space Pro (firmware ZKLXSPACEPRO_20250701_v1.0.17):
+// SOUNDPEATS control frames, as confirmed on a Space Pro (firmware ZKLXSPACEPRO_20250701_v1.0.17). Most other
+// models use the same ones and just don't answer for a setting they lack:
 //   send   FF 04 00 <len> 00 0A 03 <op> <payload>
 //   reply  FF 04 00 <len> 00 0A 83 <op> 00 <value>
-// The set opcode is always get + 1, and a set is answered with the *get* reply.
+// The set opcode is always get + 1, and a set is answered with the *get* reply. The second byte of a reply can
+// be 03 (H3), and a battery of FF means "unknown".
 
 enum Setting: UInt8, CaseIterable {
     case battery = 0x06, game = 0x0E, noise = 0x10, dualDevice = 0x14, movie = 0x27
@@ -27,7 +29,9 @@ struct FrameReader {
             guard buffer.count >= size else { return replies }
             let f = Array(buffer[..<size])
             buffer.removeFirst(size)
-            if f[6] == 0x83, size == 10, f[8] == 0, let s = Setting(rawValue: f[7]) { replies.append((s, f[9])) }
+            if f[6] == 0x83, size == 10, f[8] == 0, let s = Setting(rawValue: f[7]), s != .battery || f[9] <= 100 {
+                replies.append((s, f[9]))
+            }
         }
         buffer = []
         return replies

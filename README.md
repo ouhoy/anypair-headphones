@@ -4,11 +4,15 @@
 | :-: | :-: |
 | <img src="mac/panel.png" alt="The Mac panel in light and dark mode" width="400"> | <img src="windows/panel.png" alt="The Windows panel in light and dark mode" width="400"> |
 
-Control your SOUNDPEATS Space Pro headphones from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
+Control your SOUNDPEATS headphones or earbuds from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
+
+It started with the Space Pro, and [most other SOUNDPEATS models](#which-models-work) should work too.
 
 - See the battery level
 - Switch between Noise Cancellation, Transparency and Off
 - Turn Game Mode, Movie Mode and Dual Device Connection on or off
+
+The panel shows only the settings your model has.
 
 ## Install on a Mac
 
@@ -36,22 +40,39 @@ Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the h
 
 ## If something isn't working
 
-- **"The headphones aren't answering":** they only talk to one app at a time. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on.
+- **"The headphones aren't answering":** they only talk to one app at a time. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on. If it never works, your model may be [one that can't](#which-models-work).
 - **It never connects on a Mac:** check that Space Pro is allowed in **System Settings → Privacy & Security → Bluetooth**.
-- **Audio drops when you switch Dual Device Connection:** that's normal. The headphones reconnect, and the panel comes back after about 11 seconds.
+- **Audio drops when you switch Dual Device Connection:** that's normal. The headphones reconnect, and the panel comes back after about 11 seconds. If they don't come back by themselves, reconnect them from your computer's Bluetooth menu.
 
 The app only holds the connection while its panel is open, so the phone app works the rest of the time.
 
-## Compatibility
+## Which models work
+
+| Model | Noise control | Game Mode | Movie Mode | Dual Device | Tried with this app |
+| --- | :-: | :-: | :-: | :-: | --- |
+| Space Pro | ✓ | ✓ | ✓ | ✓ | Yes, on a Mac |
+| C30 | ✓ | ✓ | ✓ | ✓ | Yes, on Windows |
+| T3 Pro | ✓ | ✓ | ✓ | ✓ | Not yet |
+| H3, Air5 Pro+, Aura Nebula | ✓ | ✓ | | ✓ | Not yet |
+| Air4 Pro | ✓ | ✓ | | | Not yet |
+| POP Clip2 | | ✓ | ✓ | ✓ | Not yet |
+| Clip1 | | ✓ | | ✓ | Not yet |
+
+- **Not yet** means the model should work: its owners' recordings, collected by [PairFree](https://github.com/Omega-Destroyer/PairFree), show it answering the same commands.
+- **Other SOUNDPEATS models** will probably work, because the official app uses the same commands for nearly all of them. The app finds any headphones with "SOUNDPEATS" in their Bluetooth name.
+- **Capsule3 Pro and Capsule3 Pro+** won't work. They use a different system.
+
+If you try a model that isn't marked Yes, please [say how it went](https://github.com/ouhoy/space-pro-menubar/issues).
+
+On earbuds, the battery level is the left earbud's. On the H3 and Air5 Pro+, turning on Dual Device Connection turns LDAC off, and Game Mode only works while LDAC is off.
+
+## Tested on
 
 | | Mac | Windows |
 | --- | --- | --- |
-| Tested with | Space Pro, firmware `ZKLXSPACEPRO_20250701_v1.0.17` | SOUNDPEATS C30, firmware `S22_20251209_v0.7.5` |
-| Tested on | Apple silicon Mac, macOS 27 | 64-bit Windows 11 |
+| Computer | Apple silicon Mac, macOS 27 | 64-bit Windows 11 |
+| Headphones | Space Pro, firmware `ZKLXSPACEPRO_20250701_v1.0.17` | C30, firmware `S22_20251209_v0.7.5` |
 | Not tested | Intel Macs (the app includes a version for them) | Windows 10, ARM PCs |
-| Finds headphones with | "Space Pro" in their Bluetooth name | "SOUNDPEATS" in their Bluetooth name |
-
-The Windows version shows only the settings your headphones answer, so it isn't limited to the Space Pro.
 
 ## Build it yourself
 
@@ -74,6 +95,6 @@ If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\
 
 ## Credits
 
-The Bluetooth commands were worked out by [OpenPeats](https://github.com/Wasabules/OpenPeats), [peats](https://github.com/hamidriaz1998/peats) and [PairFree](https://github.com/Omega-Destroyer/PairFree), then checked on a real Space Pro. [Protocol.swift](mac/Protocol.swift) describes the ones used here.
+The Bluetooth commands were worked out by [OpenPeats](https://github.com/Wasabules/OpenPeats), [peats](https://github.com/hamidriaz1998/peats) and [PairFree](https://github.com/Omega-Destroyer/PairFree), then checked on a real Space Pro and C30. [Protocol.swift](mac/Protocol.swift) describes the ones used here.
 
 This is an unofficial app. It isn't made or endorsed by SOUNDPEATS.
