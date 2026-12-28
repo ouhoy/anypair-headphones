@@ -7,7 +7,7 @@
     <Platforms>x64;ARM64</Platforms>
     <RootNamespace>SpacePro</RootNamespace>
     <AssemblyName>SpacePro</AssemblyName>
-    <Version>1.0</Version>
+    <Version>1.2.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <UseWinUI>true</UseWinUI>
     <!-- Unpackaged and self-contained: the built folder runs on a PC with nothing else installed. -->

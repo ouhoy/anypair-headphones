@@ -1,4 +1,4 @@
-// Replays bytes captured from the real headphones. Run by build.ps1.
+// Replays bytes captured from real headphones: a Space Pro, and an H3 (recorded by OpenPeats and PairFree). Run by build.ps1.
 using SpacePro;
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception("protocol check failed: " + what); }
@@ -15,4 +15,8 @@ var glued = reader.Feed([0x00, 0xFF, 0x12, .. battery60, .. firmware, .. dualOn]
 Check(glued.SequenceEqual([(Setting.Battery, (byte)60), (Setting.DualDevice, (byte)1)]), "glued frames with junk");
 Check(reader.Feed(battery60[..7]).Count == 0, "half a frame yields nothing");
 Check(reader.Feed(battery60[7..]).FirstOrDefault().Value == 60, "rest of the frame completes it");
+
+byte[] h3Transparency = [0xFF, 3, 0, 2, 0, 0x0A, 0x83, 0x10, 0, 2];
+byte[] h3BatteryUnknown = [0xFF, 3, 0, 2, 0, 0x0A, 0x83, 0x06, 0, 0xFF];
+Check(reader.Feed([.. h3BatteryUnknown, .. h3Transparency]).SequenceEqual([(Setting.Noise, (byte)2)]), "H3 replies, without its unknown battery");
 Console.WriteLine("protocol check passed");
