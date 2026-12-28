@@ -18,6 +18,9 @@
     <PublishTrimmed>true</PublishTrimmed>
     <!-- Without this, "dotnet publish" leaves out SpacePro.pri (the compiled XAML) and the app dies at startup. -->
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- No debug symbols in the folder people download: they carry the build machine's folder names. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
