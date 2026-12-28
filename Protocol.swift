@@ -1,0 +1,35 @@
+// SOUNDPEATS control frames, as confirmed on a Space Pro (firmware ZKLXSPACEPRO_20250701_v1.0.17):
+//   send   FF 04 00 <len> 00 0A 03 <op> <payload>
+//   reply  FF 04 00 <len> 00 0A 83 <op> 00 <value>
+// The set opcode is always get + 1, and a set is answered with the *get* reply.
+
+enum Setting: UInt8, CaseIterable {
+    case battery = 0x06, game = 0x0E, noise = 0x10, dualDevice = 0x14, movie = 0x27
+    var setOpcode: UInt8 { rawValue + 1 }
+}
+
+func frame(_ opcode: UInt8, _ payload: [UInt8] = []) -> [UInt8] {
+    [0xFF, 0x04, 0x00, UInt8(payload.count), 0x00, 0x0A, 0x03, opcode] + payload
+}
+
+/// Splits the serial stream into replies; they can arrive glued together or cut in half.
+struct FrameReader {
+    private var buffer: [UInt8] = []
+
+    mutating func feed(_ bytes: [UInt8]) -> [(setting: Setting, value: UInt8)] {
+        buffer += bytes
+        var replies: [(setting: Setting, value: UInt8)] = []
+        while let start = buffer.firstIndex(of: 0xFF) {
+            buffer.removeFirst(start)
+            guard buffer.count >= 8 else { return replies }
+            guard buffer[4] == 0x00, buffer[5] == 0x0A else { buffer.removeFirst(); continue }
+            let size = 8 + Int(buffer[3])
+            guard buffer.count >= size else { return replies }
+            let f = Array(buffer[..<size])
+            buffer.removeFirst(size)
+            if f[6] == 0x83, size == 10, f[8] == 0, let s = Setting(rawValue: f[7]) { replies.append((s, f[9])) }
+        }
+        buffer = []
+        return replies
+    }
+}
