@@ -1,13 +1,26 @@
 #!/bin/zsh
-# Checks the protocol code, then builds "Space Pro.app" next to this script.
+# Checks the protocol code, then builds "Space Pro.app" next to this script, for Apple silicon and Intel.
+# "./build.sh dmg" also packs it into Space-Pro.dmg for sharing.
 set -e
 cd "${0:h}"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 app="Space Pro.app"
-swiftc Protocol.swift check/main.swift -o "$tmp/check" & c=$!
+swiftc Protocol.swift check/main.swift -o "$tmp/check" & jobs=($!)
+for arch in arm64 x86_64; do
+  swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos14 App.swift Protocol.swift -o "$tmp/$arch" & jobs+=($!)
+done
+for j in $jobs; do wait $j; done
+"$tmp/check"
 mkdir -p "$app/Contents/MacOS"
-swiftc -O -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macos14" App.swift Protocol.swift -o "$app/Contents/MacOS/SpacePro"
-wait $c; "$tmp/check"
+lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/SpacePro"
 cp Info.plist "$app/Contents/"
 codesign -fs - "$app"
 echo "Built $PWD/$app"
+
+if [[ $1 == dmg ]]; then
+  mkdir "$tmp/dmg"
+  cp -R "$app" "$tmp/dmg/"
+  ln -s /Applications "$tmp/dmg/Applications"
+  hdiutil create -quiet -ov -volname "Space Pro" -srcfolder "$tmp/dmg" -format UDZO Space-Pro.dmg
+  echo "Built $PWD/Space-Pro.dmg"
+fi
