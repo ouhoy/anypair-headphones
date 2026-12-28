@@ -43,19 +43,20 @@ With Xcode or Apple's command line tools installed:
 
 There is a Windows version too, built with WinUI 3. It looks for connected headphones with "SOUNDPEATS" in their Bluetooth name and shows only the settings they answer, so it isn't limited to the Space Pro.
 
+![The Windows panel in light and dark mode](windows/panel.png)
+
 You need a 64-bit Windows 11 PC, and headphones already paired with it.
 
-1. Download **Space-Pro-Windows.zip** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
-2. Right-click the zip and choose **Extract All**. Put the `SpacePro` folder somewhere it can stay.
-3. Open `SpacePro.exe` in that folder. Windows will say it protected your PC, because the app isn't signed. Click **More info**, then **Run anyway**.
+1. Download **SpacePro.exe** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
+2. Move it somewhere it can stay, such as your Documents folder.
+3. Open it. Windows will say it protected your PC, because the app isn't signed. Click **More info**, then **Run anyway**.
 
-The panel opens above the taskbar clock. Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back. Tick **Open at Login** to start it with Windows.
+The first start takes a few seconds while the app unpacks itself into your temp folder. After that the panel opens above the taskbar clock. Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back. Tick **Open at Login** to start it with Windows.
 
 To build it yourself, install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run this in PowerShell from the [windows](windows) folder:
 
 ```powershell
-.\build.ps1       # builds dist\SpacePro
-.\build.ps1 zip   # also packs Space-Pro-Windows.zip
+.\build.ps1   # builds dist\SpacePro.exe
 ```
 
 If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
