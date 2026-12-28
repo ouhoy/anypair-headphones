@@ -1,0 +1,178 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.Win32;
+
+namespace SpacePro;
+
+/// The panel that opens above the taskbar icon and closes when you click anywhere else.
+public sealed partial class PanelWindow : Window
+{
+    readonly Headphones headphones = new();
+    readonly Dictionary<Setting, (FrameworkElement Row, ToggleSwitch Switch)> toggles;
+    readonly Tray tray;
+    readonly IntPtr handle;
+    DateTime hidden;
+
+    public PanelWindow()
+    {
+        InitializeComponent();
+        handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        toggles = new() { [Setting.Game] = (GameRow, Game), [Setting.Movie] = (MovieRow, Movie), [Setting.DualDevice] = (DualDeviceRow, DualDevice) };
+
+        var presenter = (OverlappedPresenter)AppWindow.Presenter;
+        presenter.SetBorderAndTitleBar(true, false);
+        presenter.IsResizable = presenter.IsMaximizable = presenter.IsMinimizable = false;
+        presenter.IsAlwaysOnTop = true;
+        AppWindow.IsShownInSwitchers = false;
+        AppWindow.Closing += (_, e) => { e.Cancel = true; HidePanel(); };
+        Activated += (_, e) => { if (e.WindowActivationState == WindowActivationState.Deactivated) HidePanel(); };
+
+        if (Login.Enabled) Login.Enabled = true; // the app may have been moved since
+        OpenAtLogin.IsChecked = Login.Enabled;
+        headphones.Changed += Render;
+        Render();
+        tray = new Tray(handle, "Space Pro", Toggle);
+    }
+
+    public void ShowPanel()
+    {
+        Fit();
+        headphones.Start();
+        Activate();
+        SetForegroundWindow(handle);
+    }
+
+    void HidePanel()
+    {
+        if (!AppWindow.IsVisible) return;
+        hidden = DateTime.UtcNow;
+        AppWindow.Hide();
+        headphones.Stop();
+    }
+
+    void Toggle()
+    {
+        if (AppWindow.IsVisible) HidePanel();
+        // Clicking the icon while the panel is open closes it first, by taking the focus away. Don't reopen it.
+        else if (DateTime.UtcNow - hidden > TimeSpan.FromMilliseconds(300)) ShowPanel();
+    }
+
+    /// Sizes the window to its content and puts it in the corner above the taskbar's icons.
+    void Fit()
+    {
+        double scale = GetDpiForWindow(handle) / 96.0;
+        double height = Body.ActualHeight > 0 ? Body.ActualHeight : 300;
+        // The window is wider than what you see of it: it keeps an invisible border at the sides and bottom.
+        GetClientRect(handle, out var client);
+        int border = (AppWindow.Size.Width - client.Right) / 2;
+        int width = (int)Math.Ceiling(Body.Width * scale) + AppWindow.Size.Width - client.Right;
+        int tall = (int)Math.Ceiling(height * scale) + AppWindow.Size.Height - client.Bottom;
+        var area = DisplayArea.Primary.WorkArea;
+        int gap = (int)(12 * scale) - border;
+        AppWindow.MoveAndResize(new(area.X + area.Width - width - gap, area.Y + area.Height - tall - gap, width, tall));
+    }
+
+    void Render()
+    {
+        var (link, values) = (headphones.Link, headphones.Values);
+        Heading.Text = link == Link.Disconnected ? "Space Pro" : headphones.Name ?? "Space Pro";
+        Busy.IsActive = link == Link.Connecting;
+        Busy.Visibility = Shown(link == Link.Connecting);
+
+        bool hasBattery = values.TryGetValue(Setting.Battery, out byte battery);
+        BatteryText.Visibility = BatteryIcon.Visibility = Shown(hasBattery);
+        BatteryText.Text = $"{battery}%";
+        int tenths = Math.Clamp((int)Math.Round(battery / 10.0), 0, 10);
+        BatteryIcon.Glyph = ((char)(tenths == 10 ? 0xE83F : 0xE850 + tenths)).ToString(); // Battery0 … Battery10
+
+        Message.Text = link switch
+        {
+            Link.Disconnected => "Not connected. Connect your headphones from Bluetooth settings.",
+            Link.Silent => "The headphones aren't answering. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on.",
+            _ => "",
+        };
+        Message.Visibility = Shown(Message.Text != "");
+
+        bool hasNoise = values.TryGetValue(Setting.Noise, out byte noise);
+        NoiseSection.Visibility = Shown(hasNoise);
+        foreach (var button in Noise.Children.Cast<RadioButton>())
+        {
+            button.IsEnabled = link == Link.Ready;
+            button.IsChecked = hasNoise && (string)button.Tag == noise.ToString();
+        }
+
+        ToggleSection.Visibility = Shown(toggles.Keys.Any(values.ContainsKey));
+        foreach (var (setting, toggle) in toggles)
+        {
+            toggle.Row.Visibility = Shown(values.TryGetValue(setting, out byte value));
+            toggle.Switch.IsEnabled = link == Link.Ready;
+            toggle.Switch.IsOn = value == 1;
+        }
+    }
+
+    static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+    // These also fire when Render changes a control, so they only pass on what differs from the headphones.
+    void NoiseChecked(object sender, RoutedEventArgs e)
+    {
+        byte mode = byte.Parse((string)((RadioButton)sender).Tag);
+        if (Differs(Setting.Noise, mode)) headphones.Set(Setting.Noise, mode);
+    }
+
+    void Toggled(object sender, RoutedEventArgs e)
+    {
+        var toggle = (ToggleSwitch)sender;
+        var setting = Enum.Parse<Setting>((string)toggle.Tag);
+        byte value = (byte)(toggle.IsOn ? 1 : 0);
+        if (Differs(setting, value)) headphones.Set(setting, value);
+    }
+
+    bool Differs(Setting setting, byte value) => headphones.Values.TryGetValue(setting, out byte current) && current != value;
+
+    void BodySizeChanged(object sender, SizeChangedEventArgs e) => Fit();
+
+    void EscapePressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e) => HidePanel();
+
+    void OpenAtLoginClicked(object sender, RoutedEventArgs e)
+    {
+        Login.Enabled = OpenAtLogin.IsChecked == true;
+        OpenAtLogin.IsChecked = Login.Enabled;
+    }
+
+    void QuitClicked(object sender, RoutedEventArgs e)
+    {
+        headphones.Stop();
+        tray.Dispose();
+        Application.Current.Exit();
+    }
+
+    struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+}
+
+/// "Open at Login" is an entry in the user's Run key.
+static class Login
+{
+    public const string Argument = "--login";
+    const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "SpacePro";
+
+    public static bool Enabled
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(Key);
+            return key?.GetValue(Name) != null;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(Key);
+            if (value) key.SetValue(Name, $"\"{Environment.ProcessPath}\" {Argument}");
+            else key.DeleteValue(Name, false);
+        }
+    }
+}

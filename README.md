@@ -37,6 +37,24 @@ With Xcode or Apple's command line tools installed:
 ./build.sh dmg   # also packs Space-Pro.dmg
 ```
 
+## Windows
+
+The [windows](windows) folder has the same panel for Windows, built with WinUI 3. It looks for connected headphones with "SOUNDPEATS" in their Bluetooth name and shows only the settings they answer, so it isn't limited to the Space Pro.
+
+There is no download for it yet. To build it, install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run this in PowerShell:
+
+```powershell
+cd windows
+.\build.ps1       # builds dist\SpacePro
+.\build.ps1 zip   # also packs Space-Pro-Windows.zip
+```
+
+If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
+
+Put the `SpacePro` folder anywhere and open `SpacePro.exe`. The panel opens above the taskbar clock. Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back.
+
+The Windows version has been run with a SOUNDPEATS C30 on firmware `S22_20251209_v0.7.5`, on 64-bit Windows 11. It hasn't been tried on Windows 10 or on ARM PCs.
+
 ## Compatibility
 
 Tested with a Space Pro on firmware `ZKLXSPACEPRO_20250701_v1.0.17`, on an Apple silicon Mac running macOS 27. The app also includes an Intel version, which hasn't been tested. It only looks for headphones with "Space Pro" in their Bluetooth name.
