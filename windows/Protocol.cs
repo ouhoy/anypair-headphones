@@ -1,0 +1,41 @@
+// SOUNDPEATS control frames, the same ones ../Protocol.swift describes. Confirmed on a Space Pro
+// (firmware ZKLXSPACEPRO_20250701_v1.0.17) and a C30 (firmware S22_20251209_v0.7.5):
+//   send   FF 04 00 <len> 00 0A 03 <op> <payload>
+//   reply  FF 04 00 <len> 00 0A 83 <op> 00 <value>
+// The set opcode is always get + 1, and a set is answered with the *get* reply.
+namespace SpacePro;
+
+enum Setting : byte { Battery = 0x06, Game = 0x0E, Noise = 0x10, DualDevice = 0x14, Movie = 0x27 }
+
+static class Protocol
+{
+    public static byte SetOpcode(this Setting setting) => (byte)((byte)setting + 1);
+
+    public static byte[] Frame(byte opcode, params byte[] payload) =>
+        [0xFF, 0x04, 0x00, (byte)payload.Length, 0x00, 0x0A, 0x03, opcode, .. payload];
+}
+
+/// Splits the serial stream into replies; they can arrive glued together or cut in half.
+sealed class FrameReader
+{
+    readonly List<byte> buffer = [];
+
+    public List<(Setting Setting, byte Value)> Feed(byte[] bytes)
+    {
+        buffer.AddRange(bytes);
+        var replies = new List<(Setting, byte)>();
+        while (true)
+        {
+            int start = buffer.IndexOf(0xFF);
+            if (start < 0) { buffer.Clear(); return replies; }
+            buffer.RemoveRange(0, start);
+            if (buffer.Count < 8) return replies;
+            if (buffer[4] != 0x00 || buffer[5] != 0x0A) { buffer.RemoveAt(0); continue; }
+            int size = 8 + buffer[3];
+            if (buffer.Count < size) return replies;
+            if (buffer[6] == 0x83 && size == 10 && buffer[8] == 0 && Enum.IsDefined((Setting)buffer[7]))
+                replies.Add(((Setting)buffer[7], buffer[9]));
+            buffer.RemoveRange(0, size);
+        }
+    }
+}

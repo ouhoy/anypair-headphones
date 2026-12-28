@@ -1,0 +1,7 @@
+<Project>
+  <!-- Some Windows build tools can't read network paths, and a WSL folder is one to them: build on the local drive instead. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('\\'))">
+    <BaseIntermediateOutputPath>$(LOCALAPPDATA)\SpaceProBuild\$(MSBuildProjectName)\obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(LOCALAPPDATA)\SpaceProBuild\$(MSBuildProjectName)\bin\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

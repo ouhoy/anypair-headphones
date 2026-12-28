@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <Platforms>x64;ARM64</Platforms>
+    <RootNamespace>SpacePro</RootNamespace>
+    <AssemblyName>SpacePro</AssemblyName>
+    <Version>1.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWinUI>true</UseWinUI>
+    <!-- Unpackaged and self-contained: the built folder runs on a PC with nothing else installed. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <!-- Leaves out the parts of .NET the app never calls: the built folder is 80 MB with this, 170 MB without. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <!-- Without this, "dotnet publish" leaves out SpacePro.pri (the compiled XAML) and the app dies at startup. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only the parts of the Windows App SDK the app uses. The all-in-one package adds 60 MB of AI and search libraries. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
+    <Compile Remove="check\**;dist\**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,64 @@
+<Window
+    x:Class="SpacePro.PanelWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Space Pro">
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+
+    <!-- The scroll viewer lets Body take its natural height, which the window is then sized to. -->
+    <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled">
+        <StackPanel x:Name="Body" Width="320" VerticalAlignment="Top" Padding="16,14,16,14" Spacing="12" SizeChanged="BodySizeChanged">
+            <StackPanel.KeyboardAccelerators>
+                <KeyboardAccelerator Key="Escape" Invoked="EscapePressed" />
+            </StackPanel.KeyboardAccelerators>
+
+            <Grid>
+                <TextBlock x:Name="Heading" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <ProgressRing x:Name="Busy" Width="16" Height="16" VerticalAlignment="Center" />
+                    <TextBlock x:Name="BatteryText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <FontIcon x:Name="BatteryIcon" FontSize="18" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
+
+            <TextBlock x:Name="Message" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <StackPanel x:Name="NoiseSection" Spacing="8">
+                <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <TextBlock Text="Noise Control" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel x:Name="Noise">
+                    <RadioButton Content="Off" Tag="0" GroupName="Noise" Checked="NoiseChecked" />
+                    <RadioButton Content="Transparency" Tag="2" GroupName="Noise" Checked="NoiseChecked" />
+                    <RadioButton Content="Noise Cancellation" Tag="1" GroupName="Noise" Checked="NoiseChecked" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="ToggleSection" Spacing="4">
+                <Rectangle Height="1" Margin="0,0,0,4" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Grid x:Name="GameRow">
+                    <TextBlock Text="Game Mode" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="Game" Tag="Game" Toggled="Toggled" AutomationProperties.Name="Game Mode"
+                                  HorizontalAlignment="Right" MinWidth="0" Margin="0,0,-12,0" OnContent="" OffContent="" />
+                </Grid>
+                <Grid x:Name="MovieRow">
+                    <TextBlock Text="Movie Mode" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="Movie" Tag="Movie" Toggled="Toggled" AutomationProperties.Name="Movie Mode"
+                                  HorizontalAlignment="Right" MinWidth="0" Margin="0,0,-12,0" OnContent="" OffContent="" />
+                </Grid>
+                <Grid x:Name="DualDeviceRow">
+                    <TextBlock Text="Dual Device Connection" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="DualDevice" Tag="DualDevice" Toggled="Toggled" AutomationProperties.Name="Dual Device Connection"
+                                  HorizontalAlignment="Right" MinWidth="0" Margin="0,0,-12,0" OnContent="" OffContent="" />
+                </Grid>
+            </StackPanel>
+
+            <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Grid>
+                <CheckBox x:Name="OpenAtLogin" Content="Open at Login" Click="OpenAtLoginClicked" />
+                <Button Content="Quit" HorizontalAlignment="Right" Click="QuitClicked" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
