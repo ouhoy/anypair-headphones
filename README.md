@@ -2,6 +2,8 @@
 
 Control your SOUNDPEATS Space Pro headphones from the Mac menu bar, the way you control AirPods. No phone needed.
 
+There is also a [Windows version](#windows).
+
 ![The Space Pro panel in light and dark mode](panel.png)
 
 - See the battery level
@@ -39,19 +41,24 @@ With Xcode or Apple's command line tools installed:
 
 ## Windows
 
-The [windows](windows) folder has the same panel for Windows, built with WinUI 3. It looks for connected headphones with "SOUNDPEATS" in their Bluetooth name and shows only the settings they answer, so it isn't limited to the Space Pro.
+There is a Windows version too, built with WinUI 3. It looks for connected headphones with "SOUNDPEATS" in their Bluetooth name and shows only the settings they answer, so it isn't limited to the Space Pro.
 
-There is no download for it yet. To build it, install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run this in PowerShell:
+You need a 64-bit Windows 11 PC, and headphones already paired with it.
+
+1. Download **Space-Pro-Windows.zip** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
+2. Right-click the zip and choose **Extract All**. Put the `SpacePro` folder somewhere it can stay.
+3. Open `SpacePro.exe` in that folder. Windows will say it protected your PC, because the app isn't signed. Click **More info**, then **Run anyway**.
+
+The panel opens above the taskbar clock. Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back. Tick **Open at Login** to start it with Windows.
+
+To build it yourself, install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run this in PowerShell from the [windows](windows) folder:
 
 ```powershell
-cd windows
 .\build.ps1       # builds dist\SpacePro
 .\build.ps1 zip   # also packs Space-Pro-Windows.zip
 ```
 
 If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
-
-Put the `SpacePro` folder anywhere and open `SpacePro.exe`. The panel opens above the taskbar clock. Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back.
 
 The Windows version has been run with a SOUNDPEATS C30 on firmware `S22_20251209_v0.7.5`, on 64-bit Windows 11. It hasn't been tried on Windows 10 or on ARM PCs.
 
