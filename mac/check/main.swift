@@ -22,8 +22,7 @@ let h3BatteryUnknown: [UInt8] = [0xFF, 3, 0, 2, 0, 0x0A, 0x83, 0x06, 0, 0xFF]
 let h3 = r.feed(h3BatteryUnknown + h3Transparency)
 check(h3.map(\.setting) == [.noise] && h3.map(\.value) == [2], "H3 replies, without its unknown battery")
 
-func newer(_ page: String, than current: String) -> String? { newerVersion(at: URL(string: "https://github.com/x/y/releases/" + page), than: current) }
-check(newer("tag/v1.10", than: "1.9") == "1.10" && newer("tag/v1.2.1", than: "1.2") == "1.2.1", "newer releases")
-check(newer("tag/v1.3", than: "1.3") == nil && newer("tag/v1.2.1", than: "1.3") == nil, "same and older releases")
-check(newer("latest", than: "1.3") == nil && newer("tag/vNext", than: "1.3") == nil, "pages without a version")
+check(newerVersion("v1.10", than: "1.9") == "1.10" && newerVersion("v1.2.1", than: "1.2") == "1.2.1", "newer releases")
+check(newerVersion("v1.3", than: "1.3") == nil && newerVersion("v1.2.1", than: "1.3") == nil, "same and older releases")
+check(newerVersion("latest", than: "1.3") == nil && newerVersion("vNext", than: "1.3") == nil, "tags without a version")
 print("checks passed")

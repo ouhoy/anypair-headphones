@@ -244,7 +244,8 @@ struct Panel: View {
                 HStack {
                     Text("Version \(version) is available")
                     Spacer()
-                    Button("Download") { NSWorkspace.shared.open(latestRelease) }
+                    Button(updates.installing ? "Updating…" : "Update") { Task { await updates.install() } }
+                        .disabled(updates.installing)
                 }
                 .controlSize(.small)
             }

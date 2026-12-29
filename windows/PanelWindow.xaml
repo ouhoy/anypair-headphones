@@ -57,7 +57,7 @@
             <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
             <Grid x:Name="UpdateRow" Visibility="Collapsed">
                 <TextBlock x:Name="UpdateText" VerticalAlignment="Center" />
-                <HyperlinkButton x:Name="Download" Content="Download" HorizontalAlignment="Right" />
+                <Button x:Name="UpdateButton" Content="Update" HorizontalAlignment="Right" Click="UpdateClicked" />
             </Grid>
             <Grid>
                 <CheckBox x:Name="OpenAtLogin" Content="Open at Login" Click="OpenAtLoginClicked" />
