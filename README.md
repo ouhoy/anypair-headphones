@@ -38,6 +38,14 @@ The first start takes a few seconds while the app unpacks itself into your temp 
 
 Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back. Tick **Open at Login** to start it with Windows.
 
+## Updates
+
+When a newer version is out, the panel says so and shows an **Update** button. Click it, and the app downloads the new version from GitHub, checks it against the fingerprint GitHub lists for it, and restarts as the new version. A Mac will then ask you to allow Bluetooth again. If something goes wrong, the app stays as it is and opens the download page.
+
+The app asks GitHub about new versions at most once a day, when you open the panel, and sends nothing about you or your headphones.
+
+Versions before 1.3 can't do this, so get 1.3 yourself: quit Space Pro, then install the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest) in place of the old one.
+
 ## If something isn't working
 
 - **"The headphones aren't answering":** they only talk to one app at a time. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on. If it never works, your model may be [one that can't](#which-models-work).
@@ -92,6 +100,8 @@ The code for each version is in its own folder: [mac](mac) (Swift) and [windows]
 ```
 
 If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
+
+**To publish a new version:** set the same version number in [Info.plist](mac/Info.plist) and [SpacePro.csproj](windows/SpacePro.csproj), then add `Space-Pro.dmg` and `SpacePro.exe` to a GitHub release tagged with that number, such as `v1.3`. Keep those two file names: the apps look for them.
 
 ## Credits
 

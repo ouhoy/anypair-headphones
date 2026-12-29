@@ -10,6 +10,7 @@ import SwiftUI
     }
 
     private let headphones = Headphones()
+    private let updates = Updates()
     private let popover = NSPopover()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
@@ -17,7 +18,7 @@ import SwiftUI
         item.button?.image = NSImage(systemSymbolName: "headphones", accessibilityDescription: "Space Pro")
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
-        let panel = NSHostingController(rootView: Panel(headphones: headphones))
+        let panel = NSHostingController(rootView: Panel(headphones: headphones, updates: updates))
         panel.sizingOptions = .preferredContentSize
         popover.contentViewController = panel
         popover.behavior = .transient
@@ -30,7 +31,10 @@ import SwiftUI
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
-    func popoverWillShow(_ notification: Notification) { headphones.start() }
+    func popoverWillShow(_ notification: Notification) {
+        headphones.start()
+        Task { await updates.check() }
+    }
     func popoverDidClose(_ notification: Notification) { headphones.stop() }
 }
 
@@ -199,6 +203,7 @@ import SwiftUI
 
 struct Panel: View {
     @ObservedObject var headphones: Headphones
+    @ObservedObject var updates: Updates
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -235,6 +240,15 @@ struct Panel: View {
                 .disabled(headphones.link != .ready)
             }
             Divider()
+            if let version = updates.version {
+                HStack {
+                    Text("Version \(version) is available")
+                    Spacer()
+                    Button(updates.installing ? "Updating…" : "Update") { Task { await updates.install() } }
+                        .disabled(updates.installing)
+                }
+                .controlSize(.small)
+            }
             HStack {
                 Toggle("Open at Login", isOn: $openAtLogin).toggleStyle(.checkbox)
                     .onChange(of: openAtLogin) { _, on in

@@ -11,6 +11,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Update.Finish();
         // Started a second time (say, because the icon is tucked away in the taskbar's overflow):
         // open the running copy's panel instead.
         var show = new EventWaitHandle(false, EventResetMode.AutoReset, "SpacePro.Show", out bool first);

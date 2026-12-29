@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Protocol.cs" />
+    <Compile Include="..\Protocol.cs;..\Update.cs" />
   </ItemGroup>
 </Project>

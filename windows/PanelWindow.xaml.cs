@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -43,6 +44,31 @@ public sealed partial class PanelWindow : Window
         headphones.Start();
         Activate();
         SetForegroundWindow(handle);
+        CheckForUpdate();
+    }
+
+    async void CheckForUpdate()
+    {
+        if (await Update.Check() is not { } version) return;
+        UpdateText.Text = $"Version {version} is available";
+        UpdateRow.Visibility = Visibility.Visible;
+    }
+
+    async void UpdateClicked(object sender, RoutedEventArgs e)
+    {
+        UpdateButton.IsEnabled = false;
+        UpdateButton.Content = "Updating…";
+        try
+        {
+            await Update.Install();
+            Quit();
+        }
+        catch // this version stays, and the new one can be downloaded by hand
+        {
+            Process.Start(new ProcessStartInfo(Update.Page) { UseShellExecute = true })?.Dispose();
+            UpdateButton.IsEnabled = true;
+            UpdateButton.Content = "Update";
+        }
     }
 
     void HidePanel()
@@ -142,7 +168,9 @@ public sealed partial class PanelWindow : Window
         OpenAtLogin.IsChecked = Login.Enabled;
     }
 
-    void QuitClicked(object sender, RoutedEventArgs e)
+    void QuitClicked(object sender, RoutedEventArgs e) => Quit();
+
+    void Quit()
     {
         headphones.Stop();
         tray.Dispose();
