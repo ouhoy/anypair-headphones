@@ -55,6 +55,10 @@
             </StackPanel>
 
             <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Grid x:Name="UpdateRow" Visibility="Collapsed">
+                <TextBlock x:Name="UpdateText" VerticalAlignment="Center" />
+                <HyperlinkButton x:Name="Download" Content="Download" HorizontalAlignment="Right" />
+            </Grid>
             <Grid>
                 <CheckBox x:Name="OpenAtLogin" Content="Open at Login" Click="OpenAtLoginClicked" />
                 <Button Content="Quit" HorizontalAlignment="Right" Click="QuitClicked" />

@@ -32,6 +32,7 @@ public sealed partial class PanelWindow : Window
 
         if (Login.Enabled) Login.Enabled = true; // the app may have been moved since
         OpenAtLogin.IsChecked = Login.Enabled;
+        Download.NavigateUri = Update.Page;
         headphones.Changed += Render;
         Render();
         tray = new Tray(handle, "Space Pro", Toggle);
@@ -43,6 +44,14 @@ public sealed partial class PanelWindow : Window
         headphones.Start();
         Activate();
         SetForegroundWindow(handle);
+        CheckForUpdate();
+    }
+
+    async void CheckForUpdate()
+    {
+        if (await Update.Check() is not { } version) return;
+        UpdateText.Text = $"Version {version} is available";
+        UpdateRow.Visibility = Visibility.Visible;
     }
 
     void HidePanel()
