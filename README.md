@@ -32,13 +32,15 @@ Then click the headphones icon in the menu bar. Tick **Open at Login** to keep i
 
 You need a 64-bit Windows 11 PC, and headphones already paired with it.
 
-1. Download **SpacePro.exe** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
-2. Move it somewhere it can stay, such as your Documents folder.
-3. Open it. Windows will say it protected your PC, because the app isn't signed. Click **More info**, then **Run anyway**.
+1. Download **Space-Pro-Setup.exe** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
+2. Open it. Windows will say it protected your PC, because the installer isn't signed. Click **More info**, then **Run anyway**.
+3. Click **Install**, then **Finish**.
 
 The first start takes a few seconds while the app unpacks itself into your temp folder. After that the panel opens above the taskbar clock.
 
-Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening `SpacePro.exe` again also brings the panel back. Tick **Open at Login** to start it with Windows.
+It installs for you only, so Windows doesn't ask for an administrator. To remove it, go to **Settings → Apps → Installed apps**. If you've been using `SpacePro.exe` by itself, the installer closes it and takes over, and you can delete the old file. That file is still on the release page if you'd rather not install anything.
+
+Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening Space Pro again from the Start menu also brings the panel back. Tick **Open at Login** to start it with Windows.
 
 ## Updates
 
@@ -98,14 +100,15 @@ The code for each version is in its own folder: [mac](mac) (Swift) and [windows]
 **Windows:** install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run this in PowerShell from the `windows` folder:
 
 ```powershell
-.\build.ps1   # builds dist\SpacePro.exe
+.\build.ps1         # builds dist\SpacePro.exe
+.\build.ps1 setup   # also makes dist\Space-Pro-Setup.exe
 ```
 
-If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
+The installer also needs [Inno Setup](https://jrsoftware.org/isdl.php) 6.7 or later. If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
 
-The logo is in its own folder too: [make.py](logo/make.py) draws every version of it for both apps.
+The logo is in its own folder too: [make.py](logo/make.py) draws every version of it for both apps, and the pictures in the installers.
 
-**To publish a new version:** set the same version number in [Info.plist](mac/Info.plist) and [SpacePro.csproj](windows/SpacePro.csproj), then add `Space-Pro.dmg` and `SpacePro.exe` to a GitHub release tagged with that number, such as `v1.3`. Keep those two file names: the apps look for them.
+**To publish a new version:** set the same version number in [Info.plist](mac/Info.plist) and [SpacePro.csproj](windows/SpacePro.csproj), then add `Space-Pro.dmg`, `Space-Pro-Setup.exe` and `SpacePro.exe` to a GitHub release tagged with that number, such as `v1.3`. Keep those file names: the apps look for `Space-Pro.dmg` and `SpacePro.exe` to update themselves.
 
 ## Credits
 
