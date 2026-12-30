@@ -14,7 +14,6 @@ for j in $jobs; do wait $j; done
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/SpacePro"
 cp Info.plist "$app/Contents/"
-cp ../logo/glyph.svg "$app/Contents/Resources/"
 mkdir "$tmp/icon"
 xcrun actool ../logo/Logo.icon --app-icon Logo --compile "$tmp/icon" --output-partial-info-plist "$tmp/icon.plist" \
   --platform macosx --minimum-deployment-target 14.0 > "$tmp/icon.log" || true

@@ -52,9 +52,6 @@ def tiny(n):
     s = circle(m + w / 2, top + h - g - k, k) + circle(n - m - w / 2, top + g + k, k)
     return svg(f'<g fill="#C2411C">{arch(n / 2, 1 + b / 2 + r, r, b, max(1, top - r - b / 2))}</g><g fill="#E5481C">{c}</g><g fill="#fff">{s}</g>', f'0 0 {n} {n}')
 
-# One colour, for the Mac menu bar.
-save('glyph.svg', svg(f'<mask id="m"><rect width="1024" height="1024" fill="#fff"/>{knobs}</mask><g mask="url(#m)">{band}{cups}</g>', '112 112 800 800'))
-
 with tempfile.TemporaryDirectory() as tmp:
     files = []
     for n in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256):
