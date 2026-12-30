@@ -1,5 +1,5 @@
-# Builds the Windows app on a real Windows machine, and checks that it starts.
-# The finished SpacePro.exe is at the bottom of each run's page, under Artifacts.
+# Builds the Windows app and its installer on a real Windows machine, and checks that it installs, starts and uninstalls.
+# The finished files are at the bottom of each run's page, under Artifacts.
 name: Windows app
 on:
   push:
@@ -20,10 +20,12 @@ jobs:
         with:
           global-json-file: windows/global.json
       - name: Check the protocol code and build
-        run: windows\build.ps1
-      - name: Start the app and take a picture of it
+        run: windows\build.ps1 setup
+      - name: Install the app, take a picture of it and remove it
         run: |
-          $app = Start-Process windows\dist\SpacePro.exe -PassThru
+          $folder = "$env:LOCALAPPDATA\Programs\Space Pro"
+          Start-Process windows\dist\Space-Pro-Setup.exe /VERYSILENT -Wait
+          $app = Start-Process $folder\SpacePro.exe -PassThru
           Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -31,11 +33,12 @@ jobs:
           [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
           $picture.Save("$PWD\screen.png")
           if ($app.HasExited) { throw "SpacePro.exe closed by itself, with code $($app.ExitCode)" }
-          Stop-Process $app
+          Start-Process $folder\unins000.exe /VERYSILENT -Wait
+          if (Test-Path $folder) { throw "Uninstalling left $folder behind" }
       - uses: actions/upload-artifact@v7
         with:
           name: SpacePro
-          path: windows/dist/SpacePro.exe
+          path: windows/dist/*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()

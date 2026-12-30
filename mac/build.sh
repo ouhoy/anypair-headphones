@@ -29,6 +29,9 @@ if [[ $1 == dmg ]]; then
   mkdir "$tmp/dmg"
   cp -R "$app" "$tmp/dmg/"
   ln -s /Applications "$tmp/dmg/Applications"
+  # The window's look. DS_Store says where the icons go, and is made from layout.py.
+  cp dmg/background.tiff "$tmp/dmg/.background.tiff"
+  cp dmg/DS_Store "$tmp/dmg/.DS_Store"
   hdiutil create -quiet -ov -volname "Space Pro" -srcfolder "$tmp/dmg" -format UDZO Space-Pro.dmg
   echo "Built $PWD/Space-Pro.dmg"
 fi

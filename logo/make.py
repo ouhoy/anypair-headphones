@@ -52,6 +52,23 @@ def tiny(n):
     s = circle(m + w / 2, top + h - g - k, k) + circle(n - m - w / 2, top + g + k, k)
     return svg(f'<g fill="#C2411C">{arch(n / 2, 1 + b / 2 + r, r, b, max(1, top - r - b / 2))}</g><g fill="#E5481C">{c}</g><g fill="#fff">{s}</g>', f'0 0 {n} {n}')
 
+# The Mac installer's window, 640 by 420 points: the app and the Applications folder are the ear cups, and the
+# headband is the arrow between them. Kept light, because Finder writes the names in black even in dark mode.
+def installer():
+    left, right, top, tip, head = 170, 470, 150, 184, 21
+    return svg('<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFAF7"/><stop offset="1" stop-color="#FAE6DD"/></linearGradient>'
+        f'<linearGradient id="o" gradientUnits="userSpaceOnUse" x1="{left}" y1="0" x2="{right}" y2="0"><stop stop-color="#FFD2C2"/><stop offset=".9" stop-color="#E8481F"/></linearGradient></defs>'
+        '<rect width="640" height="420" fill="url(#p)"/><g fill="none" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">'
+        f'<path stroke="url(#o)" d="M{left} {tip}V{top}A150 122 0 0 1 {right} {top}V{tip}"/>'
+        f'<path stroke="#E8481F" d="M{right - head} {tip - head}L{right} {tip}L{right + head} {tip - head}"/></g>', '0 0 640 420')
+
+# The side of the Windows installer: the logo, large, running off the edge.
+def welcome(top, bottom):
+    logo = open('windows.svg').read()
+    inner = logo[logo.index('>') + 1:logo.rindex('</svg>')]
+    return svg(f'<linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>'
+               f'<rect width="202" height="386" fill="url(#p)"/><svg x="18" y="86" width="300" height="300" viewBox="110 109 804 804">{inner}</svg>', '0 0 202 386')
+
 with tempfile.TemporaryDirectory() as tmp:
     files = []
     for n in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256):
@@ -59,6 +76,14 @@ with tempfile.TemporaryDirectory() as tmp:
         source = tiny(n) if n in small else open('windows.svg').read()
         subprocess.run(['rsvg-convert', '-w', str(n), '-h', str(n), '-o', files[-1]], input=source, text=True, check=True)
     subprocess.run(['magick', *files, 'Logo.ico'], check=True)
+    for scale in (1, 2):
+        subprocess.run(['rsvg-convert', '-z', str(scale), '-o', f'{tmp}/{scale}x.png'], input=installer(), text=True, check=True)
+        subprocess.run(['magick', f'{tmp}/{scale}x.png', '-units', 'PixelsPerInch', '-density', str(72 * scale), '-compress', 'lzw', f'{tmp}/{scale}x.tiff'], check=True)
+    subprocess.run(['tiffutil', '-cat', f'{tmp}/1x.tiff', f'{tmp}/2x.tiff', '-out', '../mac/dmg/background.tiff'], check=True, stderr=subprocess.DEVNULL)
+    # with some room around it, because the installer puts it right in the window's corner
+    subprocess.run(['magick', files[-1], '-background', 'none', '-gravity', 'center', '-extent', '134%x134%', '../windows/setup/logo.png'], check=True)
+    for look, colors in (('light', ('#FFFAF7', '#FAD9CB')), ('dark', ('#3A221B', '#1F1512'))):
+        subprocess.run(['rsvg-convert', '-w', '534', '-o', f'../windows/setup/{look}.png'], input=welcome(*colors), text=True, check=True)
 # The picture at the top of the README, drawn by Apple's own tool.
 subprocess.run(['/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool', 'Logo.icon', '--export-image',
                 '--output-file', 'logo.png', '--platform', 'macOS', '--rendition', 'Default', '--width', '256', '--height', '256', '--scale', '1'],
