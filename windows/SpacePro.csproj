@@ -9,6 +9,7 @@
     <AssemblyName>SpacePro</AssemblyName>
     <Version>1.3</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\logo\Logo.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <!-- Unpackaged and self-contained: the built folder runs on a PC with nothing else installed. -->
     <WindowsPackageType>None</WindowsPackageType>
@@ -32,7 +33,6 @@
     <!-- Only the parts of the Windows App SDK the app uses. The all-in-one package adds 60 MB of AI and search libraries. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
-    <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
     <Compile Remove="check\**;dist\**" />
   </ItemGroup>
 </Project>

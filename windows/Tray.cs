@@ -1,7 +1,4 @@
-using System.Drawing;
-using System.Drawing.Text;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 
 namespace SpacePro;
 
@@ -10,9 +7,9 @@ namespace SpacePro;
 sealed class Tray : IDisposable
 {
     const uint Clicked = 0x8001; // WM_APP + 1
-    const uint SettingChange = 0x001A;
     const int LeftButtonUp = 0x0202, RightButtonUp = 0x0205;
-    const int Add = 0, Modify = 1, Delete = 2;
+    const int Add = 0, Delete = 2;
+    const int SmallIconWidth = 49, SmallIconHeight = 50;
 
     readonly Action clicked;
     readonly SubclassProc proc; // kept so the callback isn't collected
@@ -29,11 +26,13 @@ sealed class Tray : IDisposable
             Id = 1,
             Flags = 1 | 2 | 4, // message, icon, tip
             CallbackMessage = Clicked,
+            // The app's own icon, from inside SpacePro.exe. The build always gives it this number.
+            Icon = LoadImage(GetModuleHandle(null), 32512, 1, GetSystemMetrics(SmallIconWidth), GetSystemMetrics(SmallIconHeight), 0),
             Tip = tip,
         };
         proc = Message;
         SetWindowSubclass(window, proc, 1, 0);
-        Show(Add);
+        Shell_NotifyIcon(Add, ref data);
     }
 
     public void Dispose()
@@ -42,37 +41,11 @@ sealed class Tray : IDisposable
         DestroyIcon(data.Icon);
     }
 
-    void Show(int how)
-    {
-        var old = data.Icon;
-        data.Icon = Draw();
-        Shell_NotifyIcon(how, ref data);
-        if (old != 0) DestroyIcon(old);
-    }
-
     IntPtr Message(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr reference)
     {
         if (message == Clicked && (int)lParam is LeftButtonUp or RightButtonUp) clicked();
-        else if (message == taskbarCreated) Show(Add); // Explorer restarted and forgot the icon
-        else if (message == SettingChange && lParam != 0 && Marshal.PtrToStringUni(lParam) == "ImmersiveColorSet") Show(Modify);
+        else if (message == taskbarCreated) Shell_NotifyIcon(Add, ref data); // Explorer restarted and forgot the icon
         return DefSubclassProc(window, message, wParam, lParam);
-    }
-
-    /// The system's headphone glyph, white on a dark taskbar and black on a light one.
-    static IntPtr Draw()
-    {
-        bool light = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) is 1;
-        int size = GetSystemMetrics(49); // small icon width
-        using var bitmap = new Bitmap(size, size);
-        using var graphics = Graphics.FromImage(bitmap);
-        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        var font = new Font("Segoe Fluent Icons", size, GraphicsUnit.Pixel);
-        if (font.Name != "Segoe Fluent Icons") font = new Font("Segoe MDL2 Assets", size, GraphicsUnit.Pixel); // Windows 10
-        using var format = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        // Drawn from the centre point: given a box to fit in, GDI+ drops the glyph entirely at some sizes.
-        graphics.DrawString("\uE7F6", font, light ? Brushes.Black : Brushes.White, size / 2f, size / 2f, format);
-        font.Dispose();
-        return bitmap.GetHicon();
     }
 
     delegate IntPtr SubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr reference);
@@ -101,5 +74,7 @@ sealed class Tray : IDisposable
     [DllImport("comctl32.dll")] static extern IntPtr DefSubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll", EntryPoint = "LoadImageW")] static extern IntPtr LoadImage(IntPtr module, nint name, int type, int width, int height, int flags);
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string? name);
 }

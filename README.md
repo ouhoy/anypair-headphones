@@ -1,3 +1,5 @@
+<img src="logo/logo.png" alt="The logo: orange headphones whose ear cups are two switches" width="112">
+
 # Space Pro for Mac and Windows
 
 | Mac | Windows |
@@ -86,7 +88,7 @@ On earbuds, the battery level is the left earbud's. On the H3 and Air5 Pro+, tur
 
 The code for each version is in its own folder: [mac](mac) (Swift) and [windows](windows) (C# and WinUI 3).
 
-**Mac:** with Xcode or Apple's command line tools installed, run this from the `mac` folder:
+**Mac:** with Xcode 26 or later installed, run this from the `mac` folder:
 
 ```sh
 ./build.sh       # builds Space Pro.app
@@ -100,6 +102,8 @@ The code for each version is in its own folder: [mac](mac) (Swift) and [windows]
 ```
 
 If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
+
+The logo is in its own folder too: [make.py](logo/make.py) draws every version of it for both apps.
 
 **To publish a new version:** set the same version number in [Info.plist](mac/Info.plist) and [SpacePro.csproj](windows/SpacePro.csproj), then add `Space-Pro.dmg` and `SpacePro.exe` to a GitHub release tagged with that number, such as `v1.3`. Keep those two file names: the apps look for them.
 

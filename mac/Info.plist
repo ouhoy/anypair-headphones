@@ -3,6 +3,8 @@
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.spacepro.menubar</string>
 <key>CFBundleExecutable</key><string>SpacePro</string>
+<key>CFBundleIconFile</key><string>Logo</string>
+<key>CFBundleIconName</key><string>Logo</string>
 <key>CFBundleName</key><string>Space Pro</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.3</string>

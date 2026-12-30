@@ -15,7 +15,11 @@ import SwiftUI
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        item.button?.image = NSImage(systemSymbolName: "headphones", accessibilityDescription: "Space Pro")
+        let icon = NSImage(named: "glyph.svg")
+        icon?.isTemplate = true // so macOS colours it to suit the menu bar
+        icon?.size = NSSize(width: 16, height: 16)
+        icon?.accessibilityDescription = "Space Pro"
+        item.button?.image = icon
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
         let panel = NSHostingController(rootView: Panel(headphones: headphones, updates: updates))
