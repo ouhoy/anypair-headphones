@@ -11,9 +11,14 @@ for arch in arm64 x86_64; do
 done
 for j in $jobs; do wait $j; done
 "$tmp/check"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/SpacePro"
 cp Info.plist "$app/Contents/"
+mkdir "$tmp/icon"
+xcrun actool ../logo/Logo.icon --app-icon Logo --compile "$tmp/icon" --output-partial-info-plist "$tmp/icon.plist" \
+  --platform macosx --minimum-deployment-target 14.0 > "$tmp/icon.log" || true
+# actool can fail and still say it worked, so the copy is what tells: no icon, no app.
+cp "$tmp/icon/Assets.car" "$tmp/icon/Logo.icns" "$app/Contents/Resources/" || { cat "$tmp/icon.log"; exit 1 }
 codesign -fs - "$app"
 echo "Built $PWD/$app"
 
