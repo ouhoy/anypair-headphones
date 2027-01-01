@@ -6,9 +6,16 @@
 | :-: | :-: |
 | <img src="mac/panel.png" alt="The Mac panel in light and dark mode" width="400"> | <img src="windows/panel.png" alt="The Windows panel in light and dark mode" width="400"> |
 
-Control your SOUNDPEATS headphones, SOUNDPEATS earbuds or oraimo SpaceBuds Fit from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
+Control your headphones and earbuds from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
 
-It started with the SOUNDPEATS Space Pro, and [most other SOUNDPEATS models](#which-models-work) should work too. **oraimo SpaceBuds Fit** are the first earbuds from another brand.
+**It isn't just for the Space Pro.** The app is named after the headphones it started with, but the goal is one app for every brand. It works with two brands so far, and we're adding more brands and models:
+
+- **SOUNDPEATS:** Space Pro, C30 and, most likely, [nearly every other model](#which-models-work)
+- **oraimo:** SpaceBuds Fit, with more models to come
+
+**Want yours added?** [Open an issue](https://github.com/ouhoy/space-pro-menubar/issues/new) and tell us the brand and model.
+
+## What it does
 
 - See the battery level, or both earbuds' on oraimo
 - Switch between Noise Cancellation, Transparency and Off
@@ -62,21 +69,22 @@ The app only holds the connection while its panel is open, so the phone app work
 
 ## Which models work
 
-| Model | Noise control | Game Mode | Movie Mode | Dual Device | Tried with this app |
-| --- | :-: | :-: | :-: | :-: | --- |
-| Space Pro | ✓ | ✓ | ✓ | ✓ | Yes, on a Mac |
-| C30 | ✓ | ✓ | ✓ | ✓ | Yes, on Windows |
-| T3 Pro | ✓ | ✓ | ✓ | ✓ | Not yet |
-| H3, Air5 Pro+, Aura Nebula | ✓ | ✓ | | ✓ | Not yet |
-| Air4 Pro | ✓ | ✓ | | | Not yet |
-| POP Clip2 | | ✓ | ✓ | ✓ | Not yet |
-| Clip1 | | ✓ | | ✓ | Not yet |
-| oraimo SpaceBuds Fit | ✓ | ✓ | | ✓ | Yes, on a Mac. Not yet on Windows |
+| Brand | Model | Noise control | Game Mode | Movie Mode | Dual Device | Tried with this app |
+| --- | --- | :-: | :-: | :-: | :-: | --- |
+| SOUNDPEATS | Space Pro | ✓ | ✓ | ✓ | ✓ | Yes, on a Mac |
+| SOUNDPEATS | C30 | ✓ | ✓ | ✓ | ✓ | Yes, on Windows |
+| SOUNDPEATS | T3 Pro | ✓ | ✓ | ✓ | ✓ | Not yet |
+| SOUNDPEATS | H3, Air5 Pro+, Aura Nebula | ✓ | ✓ | | ✓ | Not yet |
+| SOUNDPEATS | Air4 Pro | ✓ | ✓ | | | Not yet |
+| SOUNDPEATS | POP Clip2 | | ✓ | ✓ | ✓ | Not yet |
+| SOUNDPEATS | Clip1 | | ✓ | | ✓ | Not yet |
+| oraimo | SpaceBuds Fit | ✓ | ✓ | | ✓ | Yes, on a Mac. Not yet on Windows |
 
 - **Not yet** means the model should work: its owners' recordings, collected by [PairFree](https://github.com/Omega-Destroyer/PairFree), show it answering the same commands.
 - **Other SOUNDPEATS models** will probably work, because the official app uses the same commands for nearly all of them. The app finds any headphones with "SOUNDPEATS" in their Bluetooth name.
 - **Capsule3 Pro and Capsule3 Pro+** won't work. They use a different system.
-- **Other oraimo models** won't show up. About half of them use different commands, and none has been tried.
+- **Other oraimo models** won't show up yet. About half of them use different commands, and none has been tried.
+- **Other brands** won't show up yet. Each brand has its own commands, so each one has to be added and tried on a real pair. [Tell us which you have](https://github.com/ouhoy/space-pro-menubar/issues/new), and say if you can help try it.
 
 If you try a model that isn't marked Yes, please [say how it went](https://github.com/ouhoy/space-pro-menubar/issues).
 
@@ -120,4 +128,4 @@ The SOUNDPEATS commands were worked out by [OpenPeats](https://github.com/Wasabu
 
 For oraimo, they come from [oraimo-sound-desktop](https://github.com/0xKernelEclipse/oraimo-sound-desktop) and [OpenSound](https://github.com/Cliffe16/opensound), and the greeting the earbuds need first from [spacebuds-ctl](https://github.com/Desmond123-arch/spacebuds-ctl) and [OpenRCSP](https://github.com/JonyBepary/OpenRCSP-SDK). They were checked on real SpaceBuds Fit and are described in [JieLi.swift](mac/JieLi.swift). The Windows app uses the same commands.
 
-This is an unofficial app. It isn't made or endorsed by SOUNDPEATS or oraimo.
+This is an unofficial app. It isn't made or endorsed by SOUNDPEATS, oraimo or any other headphone brand.
