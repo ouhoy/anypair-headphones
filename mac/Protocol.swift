@@ -16,6 +16,7 @@ protocol Language {
 
 enum Setting: UInt8, CaseIterable {
     case battery = 0x06, game = 0x0E, noise = 0x10, dualDevice = 0x14, movie = 0x27
+    case spatial = 0xF0, inEar = 0xF1, left = 0xF2, right = 0xF3 // only oraimo; the last two are each earbud's battery, 0 if it's away
     var setOpcode: UInt8 { rawValue + 1 }
 }
 
@@ -26,8 +27,8 @@ func frame(_ opcode: UInt8, _ payload: [UInt8] = []) -> [UInt8] {
 struct Soundpeats: Language {
     private var buffer: [UInt8] = []
 
-    func ask(_ setting: Setting) -> [UInt8]? { frame(setting.rawValue) }
-    func set(_ setting: Setting, _ value: UInt8) -> [UInt8]? { frame(setting.setOpcode, [value]) }
+    func ask(_ setting: Setting) -> [UInt8]? { setting.rawValue < 0xF0 ? frame(setting.rawValue) : nil }
+    func set(_ setting: Setting, _ value: UInt8) -> [UInt8]? { setting.rawValue < 0xF0 ? frame(setting.setOpcode, [value]) : nil }
 
     mutating func feed(_ bytes: [UInt8]) -> [(setting: Setting, value: UInt8)] {
         buffer += bytes

@@ -12,6 +12,8 @@ sealed class JieLi : ILanguage
 {
     /// Each noise mode with its strength, as the earbuds list them. That's also the form they want one back in.
     readonly Dictionary<byte, byte[]> noiseModes = [];
+    /// oraimo's own on/off commands: 0 asks, 1 is off and 2 is on. The earbuds answer with a notice.
+    static readonly Dictionary<Setting, byte> Switches = new() { [Setting.DualDevice] = 0x0A, [Setting.Spatial] = 0x10, [Setting.InEar] = 0x1D };
     readonly List<byte> buffer = [];
     byte counter;
 
@@ -22,15 +24,15 @@ sealed class JieLi : ILanguage
         Setting.Battery => Frame(0xC1, 0, 0, 0, 0x01),
         Setting.Game => Frame(0xC1, 0, 0, 0, 0x20),
         Setting.Noise => Frame(0x07, 0xFF, 0, 0, 0x60, 0), // the current mode, and the list of all
-        Setting.DualDevice => Frame(0xFF, 0x0A, 0),
-        _ => null,
+        _ when Switches.TryGetValue(setting, out byte command) => Frame(0xFF, command, 0),
+        _ => null, // the battery's answer has left and right
     };
 
     public byte[]? Set(Setting setting, byte value) => setting switch
     {
         Setting.Game => Frame(0xC0, 2, 0x05, (byte)(value + 1)),
         Setting.Noise when noiseModes.TryGetValue(value, out var mode) => Frame(0x08, [0xFF, (byte)(mode.Length + 1), 0x0D, .. mode]),
-        Setting.DualDevice => Frame(0xFF, 0x0A, (byte)(value + 1)),
+        _ when Switches.TryGetValue(setting, out byte command) => Frame(0xFF, command, (byte)(value + 1)),
         _ => null,
     };
 
@@ -72,13 +74,18 @@ sealed class JieLi : ILanguage
         {
             foreach (var (type, value) in Items(data, 0))
             {
-                // Left, right and case, each with a top bit for charging; 0 is an earbud that's away. The lowest is what matters.
-                int level = type == 0x00 ? value.Take(2).Select(b => b & 0x7F).Where(b => b is > 0 and <= 100).DefaultIfEmpty().Min() : 0;
-                if (level > 0) replies.Add((Setting.Battery, (byte)level));
+                // Left, right and case, each with a top bit for charging; 0 is an earbud that's away.
+                byte[] levels = [.. value.Take(2).Select(b => (byte)(b & 0x7F)).Select(b => b <= 100 ? b : (byte)0)];
+                if (type == 0x00 && levels.Any(b => b > 0))
+                    replies.AddRange([(Setting.Battery, levels.Where(b => b > 0).Min()), (Setting.Left, levels[0]), (Setting.Right, levels[^1])]);
                 if (type == 0x05 && value.Length > 0) replies.Add((Setting.Game, (byte)(value[0] == 2 ? 1 : 0)));
             }
         }
-        else if (op == 0xFF && !isReply && data.Length == 2 && data[0] == 0x0A) replies.Add((Setting.DualDevice, (byte)(data[1] == 2 ? 1 : 0)));
+        else if (op == 0xFF && !isReply && data.Length == 2)
+        {
+            foreach (var (setting, command) in Switches)
+                if (command == data[0]) replies.Add((setting, (byte)(data[1] == 2 ? 1 : 0)));
+        }
     }
 
     /// The address of their normal connection, from their Bluetooth LE broadcast: a byte, the model (2 bytes), and the

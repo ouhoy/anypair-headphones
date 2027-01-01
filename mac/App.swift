@@ -196,7 +196,7 @@ import SwiftUI
             } else if !isHeld(pair) {
                 hangUp()
                 hold(opened ? 6 : 0.5, pair) // gone quiet: the link may be about to drop
-                failures += opened ? 2 : 1
+                failures += opened || Self.isOraimo(device) ? 2 : 1
                 link = failures < 2 ? .connecting : .silent
                 if link == .silent { early = [:] }
             }
@@ -266,7 +266,7 @@ import SwiftUI
         let new = LowEnergy(address: device.addressString) { [weak self] in self?.receive($0) }
         lowEnergy = new
         for i in 0..<150 where !new.isOpen && !Task.isCancelled {
-            if i == 50, link == .ready { link = .connecting } // it usually takes 2 or 3 seconds
+            if i == 50 { link = .silent } // it usually takes 2 or 3 seconds, but never works while oraimo's app has them
             try? await Task.sleep(for: .milliseconds(100))
         }
         if !new.isOpen && !Task.isCancelled { hangUp() }
@@ -340,11 +340,10 @@ struct Panel: View {
                 }
                 Spacer()
                 if headphones.link == .connecting { ProgressView().controlSize(.small) }
-                if let battery = headphones.values[.battery] {
-                    Text("\(battery)%").foregroundStyle(.secondary).monospacedDigit()
-                    Image(systemName: "battery.\(Int((Double(battery) / 25).rounded()) * 25)percent")
-                        .foregroundStyle(.secondary).accessibilityHidden(true)
-                }
+                if headphones.values[.left] == nil { battery(.battery) }
+            }
+            if headphones.values[.left] != nil {
+                HStack(spacing: 14) { battery(.left, "L"); battery(.right, "R") }.padding(.top, -4)
             }
             if let message {
                 Text(message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -360,9 +359,11 @@ struct Panel: View {
                             noise("Noise Cancellation", "person.and.background.striped.horizontal", 1)
                         }
                     }
-                    if !headphones.supported.isDisjoint(with: [.game, .movie, .dualDevice]) { Divider() }
+                    if !headphones.supported.isDisjoint(with: [.game, .movie, .spatial, .inEar, .dualDevice]) { Divider() }
                     toggle("Game Mode", .game)
                     toggle("Movie Mode", .movie)
+                    toggle("Spatial Audio", .spatial)
+                    toggle("In-Ear Detection", .inEar)
                     toggle("Dual Device Connection", .dualDevice)
                 }
                 .disabled(headphones.link != .ready)
@@ -397,6 +398,17 @@ struct Panel: View {
         case .disconnected: "Not connected. Connect your headphones from the Bluetooth menu."
         case .silent: "The headphones aren't answering. Close their app on your phone. If that doesn't help, turn the headphones off and on."
         case .connecting, .ready: nil
+        }
+    }
+
+    @ViewBuilder private func battery(_ setting: Setting, _ side: String? = nil) -> some View {
+        if let level = headphones.values[setting], side == nil || level > 0 {
+            HStack(spacing: 5) {
+                if let side { Text(side).accessibilityLabel(side == "L" ? "Left" : "Right") }
+                Text("\(level)%").monospacedDigit()
+                Image(systemName: "battery.\(Int((Double(level) / 25).rounded()) * 25)percent").accessibilityHidden(true)
+            }
+            .foregroundStyle(.secondary)
         }
     }
 

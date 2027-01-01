@@ -7,6 +7,8 @@
 struct JieLi: Language {
     /// Each noise mode with its strength, as the earbuds list them. That's also the form they want one back in.
     private var noiseModes: [UInt8: [UInt8]] = [:]
+    /// oraimo's own on/off commands: 0 asks, 1 is off and 2 is on. The earbuds answer with a notice.
+    private static let switches: [Setting: UInt8] = [.dualDevice: 0x0A, .spatial: 0x10, .inEar: 0x1D]
     private var counter: UInt8 = 0
     private var buffer: [UInt8] = []
 
@@ -20,8 +22,8 @@ struct JieLi: Language {
         case .battery: frame(0xC1, [0, 0, 0, 0x01])
         case .game: frame(0xC1, [0, 0, 0, 0x20])
         case .noise: frame(0x07, [0xFF, 0, 0, 0x60, 0]) // the current mode, and the list of all
-        case .dualDevice: frame(0xFF, [0x0A, 0])
-        case .movie: nil
+        case .dualDevice, .spatial, .inEar: frame(0xFF, [Self.switches[setting]!, 0])
+        case .movie, .left, .right: nil // the battery's answer has left and right
         }
     }
 
@@ -29,8 +31,8 @@ struct JieLi: Language {
         switch setting {
         case .game: frame(0xC0, [2, 0x05, value + 1])
         case .noise: noiseModes[value].map { frame(0x08, [0xFF, UInt8($0.count + 1), 0x0D] + $0) }
-        case .dualDevice: frame(0xFF, [0x0A, value + 1])
-        case .battery, .movie: nil
+        case .dualDevice, .spatial, .inEar: frame(0xFF, [Self.switches[setting]!, value + 1])
+        case .battery, .movie, .left, .right: nil
         }
     }
 
@@ -64,11 +66,13 @@ struct JieLi: Language {
             }
         case 0xC1 where isReply:
             for (type, value) in Self.list(data[...]) {
-                // Left, right and case, each with a top bit for charging; 0 is an earbud that's away. The lowest is what matters.
-                if type == 0x00, let level = value.prefix(2).map({ $0 & 0x7F }).filter({ 1...100 ~= $0 }).min() { replies.append((.battery, level)) }
+                // Left, right and case, each with a top bit for charging; 0 is an earbud that's away.
+                let levels = value.prefix(2).map { $0 & 0x7F }.map { $0 <= 100 ? $0 : 0 }
+                if type == 0x00, let lowest = levels.filter({ $0 > 0 }).min() { replies += [(.battery, lowest), (.left, levels[0]), (.right, levels.last!)] }
                 if type == 0x05, let game = value.first { replies.append((.game, game == 2 ? 1 : 0)) }
             }
-        case 0xFF where !isReply && data.count == 2 && data[0] == 0x0A: replies.append((.dualDevice, data[1] == 2 ? 1 : 0))
+        case 0xFF where !isReply && data.count == 2:
+            if let setting = Self.switches.first(where: { $0.value == data[0] })?.key { replies.append((setting, data[1] == 2 ? 1 : 0)) }
         default: break
         }
     }

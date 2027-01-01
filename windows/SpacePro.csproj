@@ -7,7 +7,7 @@
     <Platforms>x64;ARM64</Platforms>
     <RootNamespace>SpacePro</RootNamespace>
     <AssemblyName>SpacePro</AssemblyName>
-    <Version>1.5</Version>
+    <Version>1.6</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\logo\Logo.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
