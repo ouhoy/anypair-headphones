@@ -7,10 +7,13 @@
 struct JieLi: Language {
     /// Each noise mode with its strength, as the earbuds list them. That's also the form they want one back in.
     private var noiseModes: [UInt8: [UInt8]] = [:]
+    private let oneBattery: Bool
     /// oraimo's own on/off commands: 0 asks, 1 is off and 2 is on. The earbuds answer with a notice.
     private static let switches: [Setting: UInt8] = [.dualDevice: 0x0A, .spatial: 0x10, .inEar: 0x1D]
     private var counter: UInt8 = 0
     private var buffer: [UInt8] = []
+
+    init(oneBattery: Bool = false) { self.oneBattery = oneBattery }
 
     private mutating func frame(_ op: UInt8, _ data: [UInt8]) -> [UInt8] {
         counter &+= 1
@@ -66,12 +69,10 @@ struct JieLi: Language {
             }
         case 0xC1 where isReply:
             for (type, value) in Self.list(data[...]) {
-                // Left, right and case, each with a top bit for charging; 0 is an earbud that's away.
-                let levels = value.prefix(2).map { $0 & 0x7F }.map { $0 <= 100 ? $0 : 0 }
-                if type == 0x00, let lowest = levels.filter({ $0 > 0 }).min() { replies += [(.battery, lowest), (.left, levels[0]), (.right, levels.last!)] }
+                if type == 0x00 { replies += Bluetrum.battery(value, oneBattery: oneBattery) }
                 if type == 0x05, let game = value.first { replies.append((.game, game == 2 ? 1 : 0)) }
             }
-        case 0xFF where !isReply && data.count == 2:
+        case 0xFF where !isReply && data.count == 2 && (1...2).contains(data[1]):
             if let setting = Self.switches.first(where: { $0.value == data[0] })?.key { replies.append((setting, data[1] == 2 ? 1 : 0)) }
         default: break
         }
