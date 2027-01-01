@@ -4,9 +4,15 @@ enum Link { Connecting, Ready, Silent, Disconnected }
 
 record Pair(string Id, string Name)
 {
-    // oraimo's other models aren't here because half of them speak something else, and none has been tried.
-    public bool IsOraimo => Name.Contains("SpaceBuds Fit", StringComparison.OrdinalIgnoreCase);
-    public static bool CanControl(string name) => name.Contains("SOUNDPEATS", StringComparison.OrdinalIgnoreCase) || new Pair("", name).IsOraimo;
+    /// oraimo with a JieLi chip. The others use the serial port service.
+    public bool UsesLowEnergy => Oraimo.HasBluetrumChip(Name) == false;
+    public static bool CanControl(string name) => name.Contains("SOUNDPEATS", StringComparison.OrdinalIgnoreCase) || Oraimo.HasBluetrumChip(name) != null;
+    public ILanguage Language => Oraimo.HasBluetrumChip(Name) switch
+    {
+        true => new Bluetrum(Oraimo.HasOneBattery(Name)),
+        false => new JieLi(Oraimo.HasOneBattery(Name)),
+        null => new Soundpeats(),
+    };
 }
 
 /// Holds the control channel only while the panel is open: the headphones answer one client at a
@@ -91,17 +97,17 @@ sealed class Headphones
     async Task Send(Setting setting, byte value)
     {
         if (Shown is not { } pair) return;
-        if (setting == Setting.Noise && pair.IsOraimo)
+        if (setting == Setting.Noise && pair.UsesLowEnergy)
         {
             _ = Insist(value);
             return;
         }
         await Request(language.Set(setting, value));
-        // SOUNDPEATS drop and remake the whole Bluetooth link about 5 s after this one. oraimo carry on.
-        if (setting == Setting.DualDevice && !pair.IsOraimo) Hold(10, pair.Id);
+        // SOUNDPEATS drop and remake the whole Bluetooth link about 5 s after this one. Those on Bluetooth LE carry on.
+        if (setting == Setting.DualDevice && !pair.UsesLowEnergy) Hold(10, pair.Id);
     }
 
-    /// Oraimo earbuds refuse a new noise mode, without a sound, until they've finished announcing the last one.
+    /// The ones on Bluetooth LE refuse a new noise mode, without a sound, until they've finished announcing the last one.
     async Task Insist(byte mode)
     {
         wantedNoise = mode;
@@ -201,7 +207,7 @@ sealed class Headphones
             {
                 HangUp();
                 Hold(opened ? 6 : 0.5, pair.Id); // gone quiet: the link may be about to drop
-                failures += opened || pair.IsOraimo ? 2 : 1;
+                failures += opened || pair.UsesLowEnergy ? 2 : 1;
                 SetLink(failures < 2 ? Link.Connecting : Link.Silent);
                 if (Link == Link.Silent) early.Clear();
             }
@@ -216,12 +222,12 @@ sealed class Headphones
     async Task Open(Pair pair, CancellationToken stop)
     {
         HangUp();
-        language = pair.IsOraimo ? new JieLi() : new Soundpeats();
+        language = pair.Language;
         var opening = connection = Nearby.ConnectionTo(pair);
         opening.Received = Receive;
         var open = opening.Open(stop);
-        // oraimo usually take 2 or 3 seconds, but never answer while their phone app has them.
-        if (await Task.WhenAny(open, Sleep(5000, stop)) != open && !stop.IsCancellationRequested) SetLink(pair.IsOraimo ? Link.Silent : Link.Connecting);
+        // Those on Bluetooth LE usually take 2 or 3 seconds, but never answer while their phone app has them.
+        if (await Task.WhenAny(open, Sleep(5000, stop)) != open && !stop.IsCancellationRequested) SetLink(pair.UsesLowEnergy ? Link.Silent : Link.Connecting);
         await open;
     }
 

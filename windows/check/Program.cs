@@ -1,5 +1,5 @@
-// Replays bytes captured from real headphones: a Space Pro, an H3 (recorded by OpenPeats and PairFree) and oraimo
-// SpaceBuds Fit. Also checks how releases are compared. Run by build.ps1.
+// Replays bytes captured from real headphones: a Space Pro, an H3 (recorded by OpenPeats and PairFree), oraimo SpaceBuds
+// Fit and oraimo FreePods 4 (recorded by omarchy-oraimo-freepods). Also checks how releases are compared. Run by build.ps1.
 using SpacePro;
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception("check failed: " + what); }
@@ -46,6 +46,27 @@ Check(fit.Ask(Setting.Movie) == null && fit.Set(Setting.Game, 1)![^4..].Sequence
 byte first = fit.Ask(Setting.Battery)![7], second = fit.Ask(Setting.Battery)![7];
 Check(second == first + 1, "a new counter each time, or the earbuds ignore it");
 Check(JieLi.AddressIn(Bytes("41 37 00 BC 8F 9E E9 F8 CB 00")) == 0x112233445566 && JieLi.AddressIn([1, 2]) == 0, "address in a broadcast");
+
+Check(new JieLi(oneBattery: true).Feed(Bytes("FE DC BA 00 C1 00 07 00 06 04 00 5A 00 00 EF")).SequenceEqual([(Setting.Battery, (byte)90)]), "headphones have one battery");
+
+var pods = new Bluetrum();
+Check(pods.Ask(Setting.Battery)!.SequenceEqual(Bytes("00 27 01 00 04 FE 00 01 00")) && pods.Set(Setting.Noise, 1)!.SequenceEqual(Bytes("01 2C 01 00 01 01")), "FreePods 4 frames");
+Check(pods.Set(Setting.Game, 1)!.SequenceEqual(Bytes("02 25 01 00 01 01")) && pods.Set(Setting.DualDevice, 0)!.SequenceEqual(Bytes("03 33 01 00 03 01 01 00")) && pods.Ask(Setting.Spatial) == null, "changes");
+var pods4 = Bytes("00 27 02 00 12 FE 02 09 00 01 03 32 1E 49 02 04 00 04 00 00 0C 01 02");
+Check(pods.Feed(pods4[..11]).Count == 0 && pods.Feed(pods4[11..]).SequenceEqual([(Setting.Battery, (byte)30), (Setting.Left, (byte)50), (Setting.Right, (byte)30), (Setting.Noise, (byte)2)]), "FreePods 4, cut in half");
+Check(pods.Feed(Bytes("FF 99 00 2C 02 00 01 00 05 28 03 00 03 0C 01 01")).SequenceEqual([(Setting.Noise, (byte)1)]), "junk, an accepted change, and the notice after it");
+Check(pods.Feed(Bytes("01 27 02 00 04 01 09 32 1E 02 27 02 10 01 08 03 27 02 00 03 0C 01 07")).Count == 0, "a broken list, a part, and an unknown mode");
+Check(pods.Feed(Bytes("04 27 02 00 07 FE 02 01 00 0C 01 00")).Count == 0, "no noise control on a model that says it has none");
+
+foreach (var name in new[] { "FreePods 3C", "FreePods Pro+", "AirBuds 4", "SpaceBuds", "SpaceBuds Fit", "SpaceBuds 2", "SpaceBuds 2i", "SpaceBuds Neo", "SpaceBuds Neo+",
+    "SpaceBuds Air+", "OpenSnap Air", "OpenSnap HAYATO", "OpenSnap N2", "OpenSnap N3", "OpenSnap 2", "OpenArc Air", "Necklace Lite", "Necklace 5",
+    "BoomPop Air", "BoomPop Air+", "BoomPop Lite", "BoomPop2", "BoomPop2S", "BoomPop Pro" })
+    Check(Oraimo.HasBluetrumChip("oraimo " + name) == false, name);
+foreach (var name in new[] { "FreePods 4", "FreePods Lite", "FreePods Neo", "SpacePods", "SpaceBuds Air", "SpaceBuds Air 2", "SpaceBuds Lite", "SpaceBuds Lite 2",
+    "SpaceBuds Lite 2+", "SpaceBuds MOCO", "SpaceBuds Z", "SpaceBuds N", "SpaceBuds Pro", "SpaceBuds Pro 2", "Riff 2", "OpenSnap", "OpenSnap N",
+    "OpenCirclet 2", "OpenArc", "SpaceArc", "Necklace Neo", "BoomPop 3", "BoomPop N", "OpenLoop" })
+    Check(Oraimo.HasBluetrumChip("oraimo " + name) == true, name);
+foreach (var name in new[] { "SOUNDPEATS Space Pro", "oraimo Watch 6 Nano", "oraimo SpaceBox Pro", "Necklace" }) Check(Oraimo.HasBluetrumChip(name) == null, name);
 
 static string? Newer(string tag, string current) => Update.Newer(tag, new(current))?.ToString();
 Check(Newer("v1.10", "1.9.0.0") == "1.10" && Newer("v1.2.1", "1.2.0.0") == "1.2.1", "newer releases");

@@ -50,7 +50,7 @@ static class Nearby
         catch { return null; } // no sound device at all
     }
 
-    public static Connection ConnectionTo(Pair pair) => pair.IsOraimo ? new LowEnergy(devices[pair.Id].BluetoothAddress) : new SerialPort(devices[pair.Id]);
+    public static Connection ConnectionTo(Pair pair) => pair.UsesLowEnergy ? new LowEnergy(devices[pair.Id].BluetoothAddress) : new SerialPort(devices[pair.Id]);
 }
 
 /// What carries the commands, next to the connection that carries the sound. Used once: opened, then closed.
@@ -72,7 +72,7 @@ abstract class Connection
     public virtual void Close() => IsOpen = false;
 }
 
-/// SOUNDPEATS: the headphones' serial port service.
+/// SOUNDPEATS, and oraimo with a Bluetrum chip: the headphones' serial port service.
 sealed class SerialPort(BluetoothDevice device) : Connection
 {
     StreamSocket? socket = new();
@@ -126,7 +126,7 @@ sealed class SerialPort(BluetoothDevice device) : Connection
     }
 }
 
-/// oraimo: Bluetooth LE. `address` is the one of their normal connection.
+/// oraimo with a JieLi chip: Bluetooth LE. `address` is the one of their normal connection.
 sealed class LowEnergy(ulong address) : Connection
 {
     /// Where each pair's LE side was last time. Hearing its broadcast can take over 10 seconds.

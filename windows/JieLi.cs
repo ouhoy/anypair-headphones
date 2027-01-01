@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 
 namespace SpacePro;
 
-sealed class JieLi : ILanguage
+sealed class JieLi(bool oneBattery = false) : ILanguage
 {
     /// Each noise mode with its strength, as the earbuds list them. That's also the form they want one back in.
     readonly Dictionary<byte, byte[]> noiseModes = [];
@@ -74,14 +74,11 @@ sealed class JieLi : ILanguage
         {
             foreach (var (type, value) in Items(data, 0))
             {
-                // Left, right and case, each with a top bit for charging; 0 is an earbud that's away.
-                byte[] levels = [.. value.Take(2).Select(b => (byte)(b & 0x7F)).Select(b => b <= 100 ? b : (byte)0)];
-                if (type == 0x00 && levels.Any(b => b > 0))
-                    replies.AddRange([(Setting.Battery, levels.Where(b => b > 0).Min()), (Setting.Left, levels[0]), (Setting.Right, levels[^1])]);
+                if (type == 0x00) replies.AddRange(Bluetrum.Battery(value, oneBattery));
                 if (type == 0x05 && value.Length > 0) replies.Add((Setting.Game, (byte)(value[0] == 2 ? 1 : 0)));
             }
         }
-        else if (op == 0xFF && !isReply && data.Length == 2)
+        else if (op == 0xFF && !isReply && data.Length == 2 && data[1] is 1 or 2)
         {
             foreach (var (setting, command) in Switches)
                 if (command == data[0]) replies.Add((setting, (byte)(data[1] == 2 ? 1 : 0)));

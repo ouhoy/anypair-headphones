@@ -59,7 +59,7 @@ import SwiftUI
     private var chosen: String?
     /// The last settings of the pairs that aren't shown, so that switching back shows them right away.
     private var remembered: [String: [Setting: UInt8]] = [:]
-    private var lowEnergy: LowEnergy? // instead of the channel, for oraimo
+    private var lowEnergy: LowEnergy? // instead of the channel, for oraimo with a JieLi chip
     private var isOpen: Bool { channel != nil && openResult == kIOReturnSuccess || lowEnergy?.isOpen == true }
     private var language: Language = Soundpeats()
     /// Clicks from before the connection was there. They're sent as soon as it is.
@@ -81,7 +81,7 @@ import SwiftUI
     }
 
     @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        if Self.isSoundpeats(device) { hold(4, device.addressString) }
+        if !Self.usesLowEnergy(device) { hold(4, device.addressString) }
     }
 
     private func hold(_ seconds: Double, _ pair: String) {
@@ -130,11 +130,11 @@ import SwiftUI
     private func send(_ setting: Setting, _ value: UInt8) async {
         if setting == .noise, lowEnergy != nil { return insist(on: value) }
         await request(language.set(setting, value))
-        // SOUNDPEATS drop and remake the whole Bluetooth link about 5 s after this one. oraimo carry on.
+        // SOUNDPEATS drop and remake the whole Bluetooth link about 5 s after this one. Those on Bluetooth LE carry on.
         if setting == .dualDevice, lowEnergy == nil, let shown { hold(10, shown) }
     }
 
-    /// Oraimo earbuds refuse a new noise mode, without a sound, until they've finished announcing the last one.
+    /// The ones on Bluetooth LE refuse a new noise mode, without a sound, until they've finished announcing the last one.
     private func insist(on mode: UInt8) {
         wantedNoise = mode
         Task {
@@ -196,21 +196,26 @@ import SwiftUI
             } else if !isHeld(pair) {
                 hangUp()
                 hold(opened ? 6 : 0.5, pair) // gone quiet: the link may be about to drop
-                failures += opened || Self.isOraimo(device) ? 2 : 1
+                failures += opened || Self.usesLowEnergy(device) ? 2 : 1
                 link = failures < 2 ? .connecting : .silent
                 if link == .silent { early = [:] }
             }
         }
     }
 
-    // oraimo's other models aren't here because half of them speak something else, and none has been tried.
-    private static func isOraimo(_ device: IOBluetoothDevice) -> Bool {
-        device.name?.localizedCaseInsensitiveContains("SpaceBuds Fit") == true
-    }
+    private static func isOraimo(_ device: IOBluetoothDevice) -> Bool { Oraimo.hasBluetrumChip(device.name ?? "") != nil }
+    private static func usesLowEnergy(_ device: IOBluetoothDevice) -> Bool { Oraimo.hasBluetrumChip(device.name ?? "") == false }
     private static func isSoundpeats(_ device: IOBluetoothDevice) -> Bool {
         device.name?.localizedCaseInsensitiveContains("SOUNDPEATS") == true
     }
-    private static func language(of device: IOBluetoothDevice) -> Language { isOraimo(device) ? JieLi() : Soundpeats() }
+    private static func language(of device: IOBluetoothDevice) -> Language {
+        let name = device.name ?? "", oneBattery = Oraimo.hasOneBattery(name)
+        return switch Oraimo.hasBluetrumChip(name) {
+        case true?: Bluetrum(oneBattery: oneBattery)
+        case false?: JieLi(oneBattery: oneBattery)
+        case nil: Soundpeats()
+        }
+    }
     private static var devices: [IOBluetoothDevice] {
         (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).filter {
             isSoundpeats($0) && $0.isConnected() || isOraimo($0) && soundDevice($0) != nil
@@ -246,7 +251,7 @@ import SwiftUI
 
     private func open(_ device: IOBluetoothDevice) async {
         language = Self.language(of: device)
-        if Self.isOraimo(device) { return await openLowEnergy(device) }
+        if Self.usesLowEnergy(device) { return await openLowEnergy(device) }
         openResult = nil
         var new: IOBluetoothRFCOMMChannel?
         let id = await controlChannel(device)
