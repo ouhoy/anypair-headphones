@@ -1,3 +1,4 @@
+import CoreAudio
 import IOBluetooth
 import ServiceManagement
 import SwiftUI
@@ -45,19 +46,34 @@ import SwiftUI
     @Published private(set) var link = Link.connecting
     @Published private(set) var values: [Setting: UInt8] = [:]
     @Published private(set) var name: String?
+    /// The pairs that are connected and can be controlled, and the address of the one being shown.
+    @Published private(set) var pairs: [Pair] = []
+    @Published private(set) var shown: String?
+    struct Pair: Identifiable, Equatable { let id, name: String }
     /// The settings this model has: the ones it answers. All of them until it has been asked.
     @Published private(set) var supported = Set(Setting.allCases)
 
     private var channel: IOBluetoothRFCOMMChannel?
     private var openResult: IOReturn?
-    private var reader = FrameReader()
+    /// The pair picked in the panel. Without one, it's the pair the sound plays through.
+    private var chosen: String?
+    /// The last settings of the pairs that aren't shown, so that switching back shows them right away.
+    private var remembered: [String: [Setting: UInt8]] = [:]
+    private var lowEnergy: LowEnergy? // instead of the channel, for oraimo
+    private var isOpen: Bool { channel != nil && openResult == kIOReturnSuccess || lowEnergy?.isOpen == true }
+    private var language: Language = Soundpeats()
+    /// Clicks from before the connection was there. They're sent as soon as it is.
+    private var early: [Setting: UInt8] = [:]
+    /// The noise mode the headphones still have to accept.
+    private var wantedNoise: UInt8?
     private var replyCount = 0
     private var loop: Task<Void, Never>?
+    private var closing: Task<Void, Never>?
     private var lastRequest: Task<Void, Never>?
     private var connectNotification: IOBluetoothUserNotification?
-    /// No opening before this. An open that lands while the headphones are (re)connecting wedges macOS's
+    /// No opening a pair before this. An open that lands while the headphones are (re)connecting wedges macOS's
     /// RFCOMM stack: every later open fails until the headphones are power cycled.
-    private var holdUntil = Date.distantPast
+    private var holds: [String: Date] = [:]
 
     override init() {
         super.init()
@@ -65,81 +81,155 @@ import SwiftUI
     }
 
     @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        if Self.isSoundpeats(device) { hold(4) }
+        if Self.isSoundpeats(device) { hold(4, device.addressString) }
     }
 
-    private func hold(_ seconds: Double) { holdUntil = max(holdUntil, Date(timeIntervalSinceNow: seconds)) }
+    private func hold(_ seconds: Double, _ pair: String) {
+        holds[pair] = max(holds[pair] ?? .distantPast, Date(timeIntervalSinceNow: seconds))
+    }
+    private func isHeld(_ pair: String?) -> Bool { pair.flatMap { holds[$0] }.map { Date() < $0 } ?? false }
 
     func start() {
-        if loop == nil { loop = Task { await run() } }
+        closing?.cancel()
+        guard loop == nil else { return }
+        chosen = nil
+        loop = Task { await run() }
+    }
+
+    func show(_ pair: String) {
+        guard pair != shown else { return }
+        chosen = pair
+        let old = loop
+        old?.cancel()
+        hangUp()
+        loop = Task {
+            await old?.value
+            await run()
+        }
     }
 
     func stop() {
-        loop?.cancel()
-        loop = nil
-        hangUp()
+        closing = Task {
+            // The panel can close before the last click has arrived.
+            for _ in 0..<100 where !Task.isCancelled && (!early.isEmpty || wantedNoise != nil) { try? await Task.sleep(for: .milliseconds(100)) }
+            if Task.isCancelled { return }
+            loop?.cancel()
+            loop = nil
+            early = [:]
+            hangUp()
+        }
     }
 
     /// Sent once, never retried: a repeated set replays its voice prompt. Polling shows what really happened.
     func set(_ setting: Setting, _ value: UInt8) {
-        guard channel != nil else { return }
+        chosen = shown // stay with this pair, even if the change makes it reconnect
         values[setting] = value
+        if isOpen { Task { await send(setting, value) } } else { early[setting] = value }
+    }
+
+    private func send(_ setting: Setting, _ value: UInt8) async {
+        if setting == .noise, lowEnergy != nil { return insist(on: value) }
+        await request(language.set(setting, value))
+        // SOUNDPEATS drop and remake the whole Bluetooth link about 5 s after this one. oraimo carry on.
+        if setting == .dualDevice, lowEnergy == nil, let shown { hold(10, shown) }
+    }
+
+    /// Oraimo earbuds refuse a new noise mode, without a sound, until they've finished announcing the last one.
+    private func insist(on mode: UInt8) {
+        wantedNoise = mode
         Task {
-            await request(frame(setting.setOpcode, [value]))
-            // The headphones drop and remake the whole Bluetooth link about 5 s after this one.
-            if setting == .dualDevice { hold(10) }
+            for _ in 0..<20 where wantedNoise == mode && isOpen {
+                await request(language.set(.noise, mode))
+                if wantedNoise == mode { try? await Task.sleep(for: .milliseconds(400)) }
+            }
+            if wantedNoise == mode { wantedNoise = nil } // polling shows what it really is
         }
     }
 
     private func run() async {
         var failures = 0
         while !Task.isCancelled {
-            guard let device = Self.device else {
+            let devices = Self.devices, now = devices.map { Pair(id: $0.addressString, name: $0.name) }
+            if pairs != now { pairs = now }
+            var device = devices.first { $0.addressString == chosen }
+            if device == nil, !isHeld(chosen) {
+                device = devices.first(where: Self.isPlaying) ?? devices.first { $0.addressString == shown } ?? devices.first
+            }
+            guard let device, let pair = device.addressString else {
                 hangUp()
-                (link, values, failures) = (.disconnected, [:], 0)
+                if isHeld(chosen) { link = .connecting } else { (link, values, early, failures) = (.disconnected, [:], [:], 0) }
                 try? await Task.sleep(for: .seconds(1))
                 continue
             }
-            if device.name != name { // a different pair than last time
+            if pair != shown {
                 hangUp()
-                (name, values, supported) = (device.name, [:], Set(Setting.allCases))
-                link = .connecting
+                if let shown { remembered[shown] = values }
+                (shown, name, language, early, wantedNoise) = (pair, device.name, Self.language(of: device), [:], nil)
+                values = remembered[pair] ?? [:]
+                supported = values.isEmpty ? Set(Setting.allCases.filter { language.ask($0) != nil }) : Set(values.keys)
+                link = values.isEmpty ? .connecting : .ready
             }
-            if Date() < holdUntil {
+            if isHeld(pair) {
                 hangUp()
                 if link != .silent { link = .connecting }
                 try? await Task.sleep(for: .milliseconds(250))
                 continue
             }
             if link == .disconnected { link = .connecting }
-            if channel == nil { await open(device) }
+            if !isOpen { await open(device) }
             if Task.isCancelled { return }
-            let opened = channel != nil, before = replyCount
+            let opened = isOpen, before = replyCount
             if opened {
-                for s in Setting.allCases { await request(frame(s.rawValue)) }
+                while let (setting, value) = early.first {
+                    await send(setting, value)
+                    early[setting] = nil
+                }
+                for s in Setting.allCases { await request(language.ask(s)) }
                 // A dropped request looks just like a setting the model doesn't have, so ask twice before hiding it.
-                if link != .ready { for s in Setting.allCases where values[s] == nil { await request(frame(s.rawValue)) } }
+                if link != .ready { for s in Setting.allCases where values[s] == nil { await request(language.ask(s)) } }
                 if Task.isCancelled { return }
             }
             if replyCount > before {
                 failures = 0
                 (link, supported) = (.ready, Set(values.keys))
                 try? await Task.sleep(for: .seconds(1))
-            } else if Date() >= holdUntil {
+            } else if !isHeld(pair) {
                 hangUp()
-                hold(opened ? 6 : 0.5) // gone quiet: the link may be about to drop
+                hold(opened ? 6 : 0.5, pair) // gone quiet: the link may be about to drop
                 failures += opened ? 2 : 1
                 link = failures < 2 ? .connecting : .silent
+                if link == .silent { early = [:] }
             }
         }
     }
 
+    // oraimo's other models aren't here because half of them speak something else, and none has been tried.
+    private static func isOraimo(_ device: IOBluetoothDevice) -> Bool {
+        device.name?.localizedCaseInsensitiveContains("SpaceBuds Fit") == true
+    }
     private static func isSoundpeats(_ device: IOBluetoothDevice) -> Bool {
         device.name?.localizedCaseInsensitiveContains("SOUNDPEATS") == true
     }
-    // ponytail: the first one connected; add a picker if anyone wears two at once.
-    private static var device: IOBluetoothDevice? {
-        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice])?.first { isSoundpeats($0) && $0.isConnected() }
+    private static func language(of device: IOBluetoothDevice) -> Language { isOraimo(device) ? JieLi() : Soundpeats() }
+    private static var devices: [IOBluetoothDevice] {
+        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).filter {
+            isSoundpeats($0) && $0.isConnected() || isOraimo($0) && soundDevice($0) != nil
+        }
+    }
+    /// What the Mac plays sound through them with. For oraimo it's also how to tell that they're connected: closing our
+    /// Bluetooth LE connection turns isConnected() false while the sound goes on, and opening it looks like they've just connected.
+    private static func soundDevice(_ device: IOBluetoothDevice) -> AudioDeviceID? {
+        var uid = "\(device.addressString.uppercased()):output" as CFString
+        return audioDevice(kAudioHardwarePropertyTranslateUIDToDevice, &uid, UInt32(MemoryLayout<CFString>.size))
+    }
+    private static func isPlaying(_ device: IOBluetoothDevice) -> Bool {
+        soundDevice(device).map { $0 == audioDevice(kAudioHardwarePropertyDefaultOutputDevice, nil, 0) } ?? false
+    }
+    private static func audioDevice(_ question: AudioObjectPropertySelector, _ about: UnsafeRawPointer?, _ aboutSize: UInt32) -> AudioDeviceID? {
+        var address = AudioObjectPropertyAddress(mSelector: question, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var id = AudioDeviceID(kAudioObjectUnknown), size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, aboutSize, about, &size, &id)
+        return status == noErr && id != kAudioObjectUnknown ? id : nil
     }
 
     /// The channel of the headphones' serial port service. It differs by model: 1 on a Space Pro, 11 on an H3.
@@ -155,8 +245,9 @@ import SwiftUI
     }
 
     private func open(_ device: IOBluetoothDevice) async {
+        language = Self.language(of: device)
+        if Self.isOraimo(device) { return await openLowEnergy(device) }
         openResult = nil
-        reader = FrameReader()
         var new: IOBluetoothRFCOMMChannel?
         let id = await controlChannel(device)
         if Task.isCancelled { return }
@@ -171,15 +262,28 @@ import SwiftUI
         try? await Task.sleep(for: .milliseconds(300))
     }
 
+    private func openLowEnergy(_ device: IOBluetoothDevice) async {
+        let new = LowEnergy(address: device.addressString) { [weak self] in self?.receive($0) }
+        lowEnergy = new
+        for i in 0..<150 where !new.isOpen && !Task.isCancelled {
+            if i == 50, link == .ready { link = .connecting } // it usually takes 2 or 3 seconds
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        if !new.isOpen && !Task.isCancelled { hangUp() }
+    }
+
     /// One request at a time, each waiting for its reply: the headphones drop requests that arrive in a burst.
-    private func request(_ bytes: [UInt8]) async {
+    private func request(_ bytes: [UInt8]?) async {
+        guard var bytes else { return } // this brand doesn't have that setting
         let previous = lastRequest
         let task = Task {
             await previous?.value
-            var bytes = bytes
             let seen = replyCount
-            guard let channel else { return }
-            guard channel.writeSync(&bytes, length: UInt16(bytes.count)) == kIOReturnSuccess else { return hangUp() }
+            if let channel {
+                guard channel.writeSync(&bytes, length: UInt16(bytes.count)) == kIOReturnSuccess else { return hangUp() }
+            } else if let lowEnergy, lowEnergy.isOpen {
+                lowEnergy.send(bytes)
+            } else { return }
             for _ in 0..<20 where replyCount == seen { try? await Task.sleep(for: .milliseconds(20)) }
         }
         lastRequest = task
@@ -190,14 +294,26 @@ import SwiftUI
         channel?.setDelegate(nil)
         channel?.close()
         channel = nil
+        lowEnergy?.close()
+        lowEnergy = nil
+    }
+
+    private func receive(_ bytes: [UInt8]) {
+        let replies = language.feed(bytes)
+        replyCount += replies.count
+        for r in replies {
+            if r.setting == .noise, let wantedNoise {
+                if r.value != wantedNoise { continue } // not yet
+                self.wantedNoise = nil
+            }
+            if values[r.setting] != r.value { values[r.setting] = r.value }
+        }
     }
 
     func rfcommChannelOpenComplete(_ c: IOBluetoothRFCOMMChannel!, status: IOReturn) { openResult = status }
     func rfcommChannelClosed(_ c: IOBluetoothRFCOMMChannel!) { channel = nil }
     func rfcommChannelData(_ c: IOBluetoothRFCOMMChannel!, data: UnsafeMutableRawPointer!, length: Int) {
-        let replies = reader.feed(Array(UnsafeRawBufferPointer(start: data, count: length)))
-        replyCount += replies.count
-        for r in replies where values[r.setting] != r.value { values[r.setting] = r.value }
+        receive(Array(UnsafeRawBufferPointer(start: data, count: length)))
     }
 }
 
@@ -209,7 +325,19 @@ struct Panel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(headphones.link == .disconnected ? "Space Pro" : headphones.name ?? "Space Pro").font(.headline).lineLimit(1)
+                if headphones.pairs.count > 1 {
+                    Menu {
+                        Picker("Headphones", selection: Binding { headphones.shown ?? "" } set: { headphones.show($0) }) {
+                            ForEach(headphones.pairs) { Text($0.name) }
+                        }
+                        .pickerStyle(.inline).labelsHidden()
+                    } label: {
+                        Text(headphones.name ?? "Space Pro").font(.headline)
+                    }
+                    .menuStyle(.borderlessButton).fixedSize().padding(.leading, -3) // in line with the rest
+                } else {
+                    Text(headphones.link == .disconnected ? "Space Pro" : headphones.name ?? "Space Pro").font(.headline).lineLimit(1)
+                }
                 Spacer()
                 if headphones.link == .connecting { ProgressView().controlSize(.small) }
                 if let battery = headphones.values[.battery] {
@@ -267,7 +395,7 @@ struct Panel: View {
     private var message: String? {
         switch headphones.link {
         case .disconnected: "Not connected. Connect your headphones from the Bluetooth menu."
-        case .silent: "The headphones aren't answering. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on."
+        case .silent: "The headphones aren't answering. Close their app on your phone. If that doesn't help, turn the headphones off and on."
         case .connecting, .ready: nil
         }
     }

@@ -104,7 +104,9 @@ public sealed partial class PanelWindow : Window
     void Render()
     {
         var (link, values) = (headphones.Link, headphones.Values);
-        Heading.Text = link == Link.Disconnected ? "Space Pro" : headphones.Name ?? "Space Pro";
+        Switcher.Content = Heading.Text = link == Link.Disconnected ? "Space Pro" : headphones.Shown?.Name ?? "Space Pro";
+        Switcher.Visibility = Shown(headphones.Pairs.Count > 1);
+        Heading.Visibility = Shown(headphones.Pairs.Count < 2);
         Busy.IsActive = link == Link.Connecting;
         Busy.Visibility = Shown(link == Link.Connecting);
 
@@ -117,7 +119,7 @@ public sealed partial class PanelWindow : Window
         Message.Text = link switch
         {
             Link.Disconnected => "Not connected. Connect your headphones from Bluetooth settings.",
-            Link.Silent => "The headphones aren't answering. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on.",
+            Link.Silent => "The headphones aren't answering. Close their app on your phone. If that doesn't help, turn the headphones off and on.",
             _ => "",
         };
         Message.Visibility = Shown(Message.Text != "");
@@ -136,6 +138,17 @@ public sealed partial class PanelWindow : Window
             toggle.Row.Visibility = Shown(values.TryGetValue(setting, out byte value));
             toggle.Switch.IsEnabled = link == Link.Ready;
             toggle.Switch.IsOn = value == 1;
+        }
+    }
+
+    void PairMenuOpening(object sender, object e)
+    {
+        PairMenu.Items.Clear();
+        foreach (var pair in headphones.Pairs)
+        {
+            var item = new RadioMenuFlyoutItem { Text = pair.Name, GroupName = "Pairs", IsChecked = pair.Id == headphones.Shown?.Id };
+            item.Click += (_, _) => headphones.Show(pair);
+            PairMenu.Items.Add(item);
         }
     }
 

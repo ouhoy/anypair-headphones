@@ -6,15 +6,15 @@
 | :-: | :-: |
 | <img src="mac/panel.png" alt="The Mac panel in light and dark mode" width="400"> | <img src="windows/panel.png" alt="The Windows panel in light and dark mode" width="400"> |
 
-Control your SOUNDPEATS headphones or earbuds from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
+Control your SOUNDPEATS headphones, SOUNDPEATS earbuds or oraimo SpaceBuds Fit from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
 
-It started with the Space Pro, and [most other SOUNDPEATS models](#which-models-work) should work too.
+It started with the SOUNDPEATS Space Pro, and [most other SOUNDPEATS models](#which-models-work) should work too. **oraimo SpaceBuds Fit** are the first earbuds from another brand.
 
 - See the battery level
 - Switch between Noise Cancellation, Transparency and Off
 - Turn Game Mode, Movie Mode and Dual Device Connection on or off
 
-The panel shows only the settings your model has.
+The panel shows only the settings your model has. With two pairs connected, it opens on the one you're listening to; click the name at the top to switch.
 
 ## Install on a Mac
 
@@ -52,9 +52,10 @@ Versions before 1.3 can't do this, so get 1.3 yourself: quit Space Pro, then ins
 
 ## If something isn't working
 
-- **"The headphones aren't answering":** they only talk to one app at a time. Close the SOUNDPEATS app on your phone. If that doesn't help, turn the headphones off and on. If it never works, your model may be [one that can't](#which-models-work).
+- **"The headphones aren't answering":** they only talk to one app at a time. Close their app on your phone. If that doesn't help, turn the headphones off and on. If it never works, your model may be [one that can't](#which-models-work).
 - **It never connects on a Mac:** check that Space Pro is allowed in **System Settings → Privacy & Security → Bluetooth**.
-- **Audio drops when you switch Dual Device Connection:** that's normal. The headphones reconnect, and the panel comes back after about 11 seconds. If they don't come back by themselves, reconnect them from your computer's Bluetooth menu.
+- **oraimo earbuds take a while to show up:** finding them the first time can take up to 30 seconds. After that it's 2 or 3 seconds.
+- **Audio drops when you switch Dual Device Connection:** that's normal for SOUNDPEATS. The headphones reconnect, and the panel comes back after about 11 seconds. If they don't come back by themselves, reconnect them from your computer's Bluetooth menu.
 
 The app only holds the connection while its panel is open, so the phone app works the rest of the time.
 
@@ -69,22 +70,24 @@ The app only holds the connection while its panel is open, so the phone app work
 | Air4 Pro | ✓ | ✓ | | | Not yet |
 | POP Clip2 | | ✓ | ✓ | ✓ | Not yet |
 | Clip1 | | ✓ | | ✓ | Not yet |
+| oraimo SpaceBuds Fit | ✓ | ✓ | | ✓ | Yes, on a Mac. Not yet on Windows |
 
 - **Not yet** means the model should work: its owners' recordings, collected by [PairFree](https://github.com/Omega-Destroyer/PairFree), show it answering the same commands.
 - **Other SOUNDPEATS models** will probably work, because the official app uses the same commands for nearly all of them. The app finds any headphones with "SOUNDPEATS" in their Bluetooth name.
 - **Capsule3 Pro and Capsule3 Pro+** won't work. They use a different system.
+- **Other oraimo models** won't show up. About half of them use different commands, and none has been tried.
 
 If you try a model that isn't marked Yes, please [say how it went](https://github.com/ouhoy/space-pro-menubar/issues).
 
-On earbuds, the battery level is the left earbud's. On the H3 and Air5 Pro+, turning on Dual Device Connection turns LDAC off, and Game Mode only works while LDAC is off.
+On SOUNDPEATS earbuds, the battery level is the left earbud's; on oraimo, it's the lower of the two. On the H3 and Air5 Pro+, turning on Dual Device Connection turns LDAC off, and Game Mode only works while LDAC is off.
 
 ## Tested on
 
 | | Mac | Windows |
 | --- | --- | --- |
 | Computer | Apple silicon Mac, macOS 27 | 64-bit Windows 11 |
-| Headphones | Space Pro, firmware `ZKLXSPACEPRO_20250701_v1.0.17` | C30, firmware `S22_20251209_v0.7.5` |
-| Not tested | Intel Macs (the app includes a version for them) | Windows 10, ARM PCs |
+| Headphones | Space Pro, firmware `ZKLXSPACEPRO_20250701_v1.0.17`; oraimo SpaceBuds Fit, firmware 2.4.0 | C30, firmware `S22_20251209_v0.7.5` |
+| Not tested | Intel Macs (the app includes a version for them) | Windows 10, ARM PCs, oraimo earbuds |
 
 ## Build it yourself
 
@@ -112,6 +115,8 @@ The logo is in its own folder too: [make.py](logo/make.py) draws every version o
 
 ## Credits
 
-The Bluetooth commands were worked out by [OpenPeats](https://github.com/Wasabules/OpenPeats), [peats](https://github.com/hamidriaz1998/peats) and [PairFree](https://github.com/Omega-Destroyer/PairFree), then checked on a real Space Pro and C30. [Protocol.swift](mac/Protocol.swift) describes the ones used here.
+The SOUNDPEATS commands were worked out by [OpenPeats](https://github.com/Wasabules/OpenPeats), [peats](https://github.com/hamidriaz1998/peats) and [PairFree](https://github.com/Omega-Destroyer/PairFree), then checked on a real Space Pro and C30. [Protocol.swift](mac/Protocol.swift) describes the ones used here.
 
-This is an unofficial app. It isn't made or endorsed by SOUNDPEATS.
+For oraimo, they come from [oraimo-sound-desktop](https://github.com/0xKernelEclipse/oraimo-sound-desktop), and the greeting the earbuds need first from [spacebuds-ctl](https://github.com/Desmond123-arch/spacebuds-ctl) and [OpenRCSP](https://github.com/JonyBepary/OpenRCSP-SDK). They were checked on real SpaceBuds Fit and are described in [JieLi.swift](mac/JieLi.swift). The Windows app uses the same commands.
+
+This is an unofficial app. It isn't made or endorsed by SOUNDPEATS or oraimo.

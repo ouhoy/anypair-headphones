@@ -1,65 +1,125 @@
-using Windows.Devices.Bluetooth;
-using Windows.Devices.Bluetooth.Rfcomm;
-using Windows.Devices.Enumeration;
-using Windows.Networking.Sockets;
-using Windows.Storage.Streams;
-
 namespace SpacePro;
 
 enum Link { Connecting, Ready, Silent, Disconnected }
+
+record Pair(string Id, string Name)
+{
+    // oraimo's other models aren't here because half of them speak something else, and none has been tried.
+    public bool IsOraimo => Name.Contains("SpaceBuds Fit", StringComparison.OrdinalIgnoreCase);
+    public static bool CanControl(string name) => name.Contains("SOUNDPEATS", StringComparison.OrdinalIgnoreCase) || new Pair("", name).IsOraimo;
+}
 
 /// Holds the control channel only while the panel is open: the headphones answer one client at a
 /// time, so keeping it would lock out the phone app. Everything here runs on the UI thread.
 sealed class Headphones
 {
     public Link Link { get; private set; } = Link.Connecting;
-    public string? Name { get; private set; }
+    /// The pairs that are connected and can be controlled, and the one being shown.
+    public List<Pair> Pairs { get; private set; } = [];
+    public Pair? Shown { get; private set; }
     /// Only the settings the headphones have answered, so a model without one of them just doesn't show it.
-    public Dictionary<Setting, byte> Values { get; } = [];
+    public Dictionary<Setting, byte> Values { get; private set; } = [];
     public event Action? Changed;
 
-    BluetoothDevice? device;
-    StreamSocket? socket;
-    DataWriter? writer;
-    FrameReader reader = new();
+    /// The pair picked in the panel. Without one, it's the pair the sound plays through.
+    string? chosen;
+    /// The last settings of the pairs that aren't shown, so that switching back shows them right away.
+    readonly Dictionary<string, Dictionary<Setting, byte>> remembered = [];
+    Connection? connection;
+    ILanguage language = new Soundpeats();
+    /// Clicks from before the connection was there. They're sent as soon as it is.
+    readonly Dictionary<Setting, byte> early = [];
+    /// The noise mode the headphones still have to accept.
+    byte? wantedNoise;
     int replyCount;
     TaskCompletionSource reply = new();
     CancellationTokenSource? cancel;
+    CancellationTokenSource closing = new();
     Task loop = Task.CompletedTask;
     Task lastRequest = Task.CompletedTask;
-    DateTime holdUntil = DateTime.MinValue;
+    /// No opening a pair before this.
+    readonly Dictionary<string, DateTime> holds = [];
+
+    bool IsOpen => connection?.IsOpen == true;
 
     public void Start()
     {
+        closing.Cancel();
         if (cancel != null) return;
+        chosen = null;
+        Begin();
+    }
+
+    void Begin()
+    {
         cancel = new();
         loop = Run(loop, cancel.Token);
     }
 
-    public void Stop()
+    public void Show(Pair pair)
     {
+        if (pair.Id == Shown?.Id) return;
+        chosen = pair.Id;
+        cancel?.Cancel();
+        HangUp();
+        Begin();
+    }
+
+    public async void Stop()
+    {
+        closing.Cancel();
+        var stay = (closing = new()).Token;
+        // The panel can close before the last click has arrived.
+        for (int i = 0; i < 100 && !stay.IsCancellationRequested && (early.Count > 0 || wantedNoise != null); i++) await Sleep(100, stay);
+        if (stay.IsCancellationRequested) return;
         cancel?.Cancel();
         cancel = null;
+        early.Clear();
         HangUp();
-        if (Link == Link.Ready) SetLink(Link.Connecting); // nothing to click until the channel is open again
     }
 
     /// Sent once, never retried: a repeated set replays its voice prompt. Polling shows what really happened.
-    public async void Set(Setting setting, byte value)
+    public void Set(Setting setting, byte value)
     {
-        if (socket != null) Values[setting] = value;
+        chosen = Shown?.Id; // stay with this pair, even if the change makes it reconnect
+        Values[setting] = value;
         Changed?.Invoke();
-        if (socket == null) return;
-        await Request(Protocol.Frame(setting.SetOpcode(), value));
-        // The headphones drop and remake the whole Bluetooth link about 5 s after this one.
-        if (setting == Setting.DualDevice) Hold(10);
+        if (IsOpen) _ = Send(setting, value);
+        else early[setting] = value;
     }
 
-    void Hold(double seconds)
+    async Task Send(Setting setting, byte value)
+    {
+        if (Shown is not { } pair) return;
+        if (setting == Setting.Noise && pair.IsOraimo)
+        {
+            _ = Insist(value);
+            return;
+        }
+        await Request(language.Set(setting, value));
+        // SOUNDPEATS drop and remake the whole Bluetooth link about 5 s after this one. oraimo carry on.
+        if (setting == Setting.DualDevice && !pair.IsOraimo) Hold(10, pair.Id);
+    }
+
+    /// Oraimo earbuds refuse a new noise mode, without a sound, until they've finished announcing the last one.
+    async Task Insist(byte mode)
+    {
+        wantedNoise = mode;
+        for (int i = 0; i < 20 && wantedNoise == mode && IsOpen; i++)
+        {
+            await Request(language.Set(Setting.Noise, mode));
+            if (wantedNoise == mode) await Task.Delay(400);
+        }
+        if (wantedNoise == mode) wantedNoise = null; // polling shows what it really is
+    }
+
+    void Hold(double seconds, string pair)
     {
         var until = DateTime.UtcNow.AddSeconds(seconds);
-        if (until > holdUntil) holdUntil = until;
+        if (until > holds.GetValueOrDefault(pair)) holds[pair] = until;
     }
+
+    bool IsHeld(string? pair) => pair != null && DateTime.UtcNow < holds.GetValueOrDefault(pair);
 
     void SetLink(Link link)
     {
@@ -74,19 +134,41 @@ sealed class Headphones
         int failures = 0;
         while (!stop.IsCancellationRequested)
         {
-            var found = await FindDevice();
+            var pairs = await Nearby.Find();
+            var pair = pairs.Find(p => p.Id == chosen);
+            if (pair == null && !IsHeld(chosen)) pair = await Nearby.Playing(pairs) ?? pairs.Find(p => p.Id == Shown?.Id) ?? pairs.FirstOrDefault();
             if (stop.IsCancellationRequested) return;
-            if (found == null)
+            if (!pairs.SequenceEqual(Pairs))
+            {
+                Pairs = pairs;
+                Changed?.Invoke();
+            }
+            if (pair == null)
             {
                 HangUp();
-                Values.Clear();
-                failures = 0;
-                Link = Link.Disconnected;
-                Changed?.Invoke();
+                if (IsHeld(chosen)) SetLink(Link.Connecting);
+                else
+                {
+                    Values.Clear();
+                    early.Clear();
+                    failures = 0;
+                    SetLink(Link.Disconnected);
+                }
                 await Sleep(1000, stop);
                 continue;
             }
-            if (DateTime.UtcNow < holdUntil)
+            if (pair.Id != Shown?.Id)
+            {
+                HangUp();
+                if (Shown != null) remembered[Shown.Id] = Values;
+                Shown = pair;
+                Values = remembered.GetValueOrDefault(pair.Id) ?? [];
+                early.Clear();
+                wantedNoise = null;
+                Link = Values.Count == 0 ? Link.Connecting : Link.Ready;
+                Changed?.Invoke();
+            }
+            if (IsHeld(pair.Id))
             {
                 HangUp();
                 if (Link != Link.Silent) SetLink(Link.Connecting);
@@ -94,13 +176,19 @@ sealed class Headphones
                 continue;
             }
             if (Link == Link.Disconnected) SetLink(Link.Connecting);
-            if (socket == null) await Open(found, stop);
+            if (!IsOpen) await Open(pair, stop);
             if (stop.IsCancellationRequested) return;
-            bool opened = socket != null;
+            bool opened = IsOpen;
             int before = replyCount;
             if (opened)
             {
-                foreach (var setting in Enum.GetValues<Setting>()) await Request(Protocol.Frame((byte)setting));
+                while (early.Count > 0)
+                {
+                    var (setting, value) = early.First();
+                    await Send(setting, value);
+                    early.Remove(setting);
+                }
+                foreach (var setting in Enum.GetValues<Setting>()) await Request(language.Ask(setting));
                 if (stop.IsCancellationRequested) return;
             }
             if (replyCount > before)
@@ -109,12 +197,13 @@ sealed class Headphones
                 SetLink(Link.Ready);
                 await Sleep(1000, stop);
             }
-            else if (DateTime.UtcNow >= holdUntil)
+            else if (!IsHeld(pair.Id))
             {
                 HangUp();
-                Hold(opened ? 6 : 0.5); // gone quiet: the link may be about to drop
+                Hold(opened ? 6 : 0.5, pair.Id); // gone quiet: the link may be about to drop
                 failures += opened ? 2 : 1;
                 SetLink(failures < 2 ? Link.Connecting : Link.Silent);
+                if (Link == Link.Silent) early.Clear();
             }
         }
     }
@@ -124,109 +213,57 @@ sealed class Headphones
         try { await Task.Delay(milliseconds, stop); } catch (OperationCanceledException) { }
     }
 
-    /// The first paired SOUNDPEATS device that is connected right now.
-    async Task<BluetoothDevice?> FindDevice()
+    async Task Open(Pair pair, CancellationToken stop)
     {
-        if (device?.ConnectionStatus == BluetoothConnectionStatus.Connected) return device;
-        device?.Dispose();
-        device = null;
-        try
-        {
-            foreach (var info in await DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true)))
-            {
-                if (!info.Name.Contains("SOUNDPEATS", StringComparison.OrdinalIgnoreCase)) continue;
-                var candidate = await BluetoothDevice.FromIdAsync(info.Id);
-                if (candidate?.ConnectionStatus == BluetoothConnectionStatus.Connected)
-                {
-                    Name = candidate.Name;
-                    return device = candidate;
-                }
-                candidate?.Dispose();
-            }
-        }
-        catch { } // Bluetooth is off or missing: same as not connected
-        return device;
+        HangUp();
+        language = pair.IsOraimo ? new JieLi() : new Soundpeats();
+        var opening = connection = Nearby.ConnectionTo(pair);
+        opening.Received = Receive;
+        var open = opening.Open(stop);
+        // Until now the last settings were there to click. This is taking too long for that.
+        if (await Task.WhenAny(open, Sleep(5000, stop)) != open && !stop.IsCancellationRequested && Link == Link.Ready) SetLink(Link.Connecting);
+        await open;
     }
 
-    async Task Open(BluetoothDevice device, CancellationToken stop)
+    void Receive(byte[] bytes)
     {
-        reader = new();
-        var opening = new StreamSocket();
-        try
+        var replies = language.Feed(bytes);
+        if (replies.Count == 0) return;
+        replyCount += replies.Count;
+        bool changed = false;
+        foreach (var (setting, value) in replies)
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
-            timeout.CancelAfter(5000);
-            var services = (await device.GetRfcommServicesForIdAsync(RfcommServiceId.SerialPort, BluetoothCacheMode.Cached).AsTask(timeout.Token)).Services;
-            if (services.Count == 0) throw new IOException("no serial port service");
-            await opening.ConnectAsync(services[0].ConnectionHostName, services[0].ConnectionServiceName).AsTask(timeout.Token);
-            foreach (var service in services) service.Dispose();
-        }
-        catch
-        {
-            opening.Dispose();
-            return;
-        }
-        if (stop.IsCancellationRequested) // the panel closed just as the channel opened: don't keep it
-        {
-            opening.Dispose();
-            return;
-        }
-        socket = opening;
-        writer = new DataWriter(opening.OutputStream);
-        _ = Read(opening);
-        // Commands sent the instant the channel opens can be dropped.
-        await Task.Delay(300);
-    }
-
-    async Task Read(StreamSocket from)
-    {
-        try
-        {
-            var input = new DataReader(from.InputStream) { InputStreamOptions = InputStreamOptions.Partial };
-            while (await input.LoadAsync(256) is > 0 and var count)
+            if (setting == Setting.Noise && wantedNoise != null)
             {
-                var bytes = new byte[count];
-                input.ReadBytes(bytes);
-                if (socket != from) return;
-                var replies = reader.Feed(bytes);
-                if (replies.Count == 0) continue;
-                replyCount += replies.Count;
-                bool changed = false;
-                foreach (var (setting, value) in replies)
-                {
-                    if (Values.TryGetValue(setting, out byte old) && old == value) continue;
-                    Values[setting] = value;
-                    changed = true;
-                }
-                var answered = reply;
-                reply = new();
-                answered.TrySetResult();
-                if (changed) Changed?.Invoke();
+                if (value != wantedNoise) continue; // not yet
+                wantedNoise = null;
             }
+            if (Values.TryGetValue(setting, out byte old) && old == value) continue;
+            Values[setting] = value;
+            changed = true;
         }
-        catch { } // closed by us, or the link dropped
-        if (socket == from) HangUp();
+        var answered = reply;
+        reply = new();
+        answered.TrySetResult();
+        if (changed) Changed?.Invoke();
     }
 
     /// One request at a time, each waiting for its reply: the headphones drop requests that arrive in a burst.
-    Task Request(byte[] bytes)
+    Task Request(byte[]? bytes)
     {
+        if (bytes == null) return Task.CompletedTask; // this brand doesn't have that setting
         var previous = lastRequest;
         return lastRequest = Send();
 
         async Task Send()
         {
             await previous;
-            if (writer is not { } to) return;
+            if (connection is not { IsOpen: true } to) return;
             var answered = reply.Task;
-            try
-            {
-                to.WriteBytes(bytes);
-                await to.StoreAsync();
-            }
+            try { await to.Send(bytes); }
             catch
             {
-                if (writer == to) HangUp();
+                to.Close();
                 return;
             }
             await Task.WhenAny(answered, Task.Delay(400));
@@ -235,8 +272,7 @@ sealed class Headphones
 
     void HangUp()
     {
-        socket?.Dispose();
-        socket = null;
-        writer = null;
+        connection?.Close();
+        connection = null;
     }
 }

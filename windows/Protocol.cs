@@ -8,18 +8,25 @@ namespace SpacePro;
 
 enum Setting : byte { Battery = 0x06, Game = 0x0E, Noise = 0x10, DualDevice = 0x14, Movie = 0x27 }
 
-static class Protocol
+/// How one brand's headphones are asked about a setting, and how one is changed. Values are always: battery in percent,
+/// noise control 0 off, 1 noise cancellation, 2 transparency, and the rest 0 or 1. Null means the brand doesn't have it.
+interface ILanguage
 {
-    public static byte SetOpcode(this Setting setting) => (byte)((byte)setting + 1);
-
-    public static byte[] Frame(byte opcode, params byte[] payload) =>
-        [0xFF, 0x04, 0x00, (byte)payload.Length, 0x00, 0x0A, 0x03, opcode, .. payload];
+    byte[]? Ask(Setting setting);
+    byte[]? Set(Setting setting, byte value);
+    /// Splits what arrives into replies; they can arrive glued together or cut in half.
+    List<(Setting Setting, byte Value)> Feed(byte[] bytes);
 }
 
-/// Splits the serial stream into replies; they can arrive glued together or cut in half.
-sealed class FrameReader
+sealed class Soundpeats : ILanguage
 {
     readonly List<byte> buffer = [];
+
+    static byte[] Frame(int opcode, params byte[] payload) =>
+        [0xFF, 0x04, 0x00, (byte)payload.Length, 0x00, 0x0A, 0x03, (byte)opcode, .. payload];
+
+    public byte[] Ask(Setting setting) => Frame((byte)setting);
+    public byte[] Set(Setting setting, byte value) => Frame((byte)setting + 1, value);
 
     public List<(Setting Setting, byte Value)> Feed(byte[] bytes)
     {

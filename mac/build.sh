@@ -5,9 +5,9 @@ set -e
 cd "${0:h}"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 app="Space Pro.app"
-swiftc Protocol.swift Update.swift check/main.swift -o "$tmp/check" & jobs=($!)
+swiftc Protocol.swift JieLi.swift Update.swift check/main.swift -o "$tmp/check" & jobs=($!)
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos14 App.swift Protocol.swift Update.swift -o "$tmp/$arch" & jobs+=($!)
+  swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos14 *.swift -o "$tmp/$arch" & jobs+=($!)
 done
 for j in $jobs; do wait $j; done
 "$tmp/check"
