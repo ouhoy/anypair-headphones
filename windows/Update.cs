@@ -7,9 +7,9 @@ namespace SpacePro;
 /// Finds newer releases on GitHub, and puts them in this app's place.
 static class Update
 {
-    public const string Page = "https://github.com/ouhoy/space-pro-menubar/releases/latest";
-    const string Data = "https://api.github.com/repos/ouhoy/space-pro-menubar/releases/latest", Argument = "--updated";
-    static readonly HttpClient client = new() { Timeout = TimeSpan.FromMinutes(10), DefaultRequestHeaders = { { "User-Agent", "SpacePro" } } };
+    public const string Page = "https://github.com/ouhoy/anypair-headphones/releases/latest";
+    const string Data = "https://api.github.com/repos/ouhoy/anypair-headphones/releases/latest", Argument = "--updated";
+    static readonly HttpClient client = new() { Timeout = TimeSpan.FromMinutes(10), DefaultRequestHeaders = { { "User-Agent", "Anypair-Headphones" } } };
     static readonly string exe = Environment.ProcessPath!, old = exe + ".old", fresh = exe + ".new";
     static JsonElement release;
     static DateTime lastCheck;
@@ -35,7 +35,7 @@ static class Update
     /// Puts the new version in this app's place and starts it. The new one waits for this one to close.
     public static async Task Install()
     {
-        var file = release.GetProperty("assets").EnumerateArray().First(asset => asset.GetProperty("name").GetString() == "SpacePro.exe");
+        var file = release.GetProperty("assets").EnumerateArray().First(asset => asset.GetProperty("name").GetString() == "Anypair-Headphones.exe");
         var bytes = await client.GetByteArrayAsync(file.GetProperty("browser_download_url").GetString());
         if ("sha256:" + Convert.ToHexStringLower(SHA256.HashData(bytes)) != file.GetProperty("digest").GetString())
             throw new InvalidDataException("the download is damaged");

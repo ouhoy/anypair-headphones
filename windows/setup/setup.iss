@@ -1,22 +1,22 @@
-; Makes Space-Pro-Setup.exe with Inno Setup 6.7 or later. build.ps1 runs it: .\build.ps1 setup
+; Makes Anypair-Headphones-Setup.exe with Inno Setup 6.7 or later. build.ps1 runs it: .\build.ps1 setup
 ; It installs for this user only, so Windows never asks for an administrator, and the app can still update itself.
 #ifndef Dist
   #define Dist "..\dist"
 #endif
 
 [Setup]
-; Windows recognises an earlier install by this. Never change it, even if the app's name changes.
+; Windows recognises an earlier install by this. Never change it: up to 1.6 the app was called Space Pro.
 AppId=SpacePro
-AppName=Space Pro
+AppName=Anypair Headphones
 ; No version number: the app updates itself, so the one in Windows' list of apps would go stale.
-AppVerName=Space Pro
-AppPublisherURL=https://github.com/ouhoy/space-pro-menubar
+AppVerName=Anypair Headphones
+AppPublisherURL=https://github.com/ouhoy/anypair-headphones
 PrivilegesRequired=lowest
-DefaultDirName={autopf}\Space Pro
+DefaultDirName={autopf}\Anypair Headphones
 ArchitecturesAllowed=x64compatible
 MinVersion=10.0.19041
 OutputDir={#Dist}
-OutputBaseFilename=Space-Pro-Setup
+OutputBaseFilename=Anypair-Headphones-Setup
 UninstallDisplayIcon={app}\SpacePro.exe
 CloseApplications=no
 
@@ -34,25 +34,29 @@ WizardSmallImageFileDynamicDark=logo.png
 
 [Messages]
 SetupWindowTitle=Install %1
-WelcomeLabel1=Space Pro
-WelcomeLabel2=Control your headphones from the taskbar: noise cancellation, game mode, battery and more.%n%nIt lives next to the clock, behind the ^ arrow. Drag it out of there to keep it in view.
+WelcomeLabel1=Anypair Headphones
+WelcomeLabel2=Your headphones, one click away. Control them from the taskbar: noise cancellation, game mode, battery and more.%n%nIt lives next to the clock, behind the ^ arrow. Drag it out of there to keep it in view.
 FinishedHeadingLabel=You're all set
-FinishedLabel=Space Pro is installed. You'll find it next to the clock, and in the Start menu.
+FinishedLabel=Anypair Headphones is installed. You'll find it next to the clock, and in the Start menu.
 ClickNext=
 ClickFinish=
 
 [Files]
 Source: "{#Dist}\SpacePro.exe"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; The Start menu entry with the old name.
+Type: files; Name: "{autoprograms}\Space Pro.lnk"
+
 [Icons]
-Name: "{autoprograms}\Space Pro"; Filename: "{app}\SpacePro.exe"
+Name: "{autoprograms}\Anypair Headphones"; Filename: "{app}\SpacePro.exe"
 
 [Registry]
 ; "Open at Login", which the app turns on and off itself. If it's on, point it at this copy.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SpacePro"; ValueData: """{app}\SpacePro.exe"" --login"; Check: OpensAtLogin
 
 [Run]
-Filename: "{app}\SpacePro.exe"; Description: "Open Space Pro"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SpacePro.exe"; Description: "Open Anypair Headphones"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: files; Name: "{app}\SpacePro.exe.old"
