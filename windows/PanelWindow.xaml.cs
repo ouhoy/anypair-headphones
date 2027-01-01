@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Win32;
 
@@ -141,15 +142,17 @@ public sealed partial class PanelWindow : Window
         }
     }
 
-    void PairMenuOpening(object sender, object e)
+    void SwitcherClicked(object sender, RoutedEventArgs e)
     {
-        PairMenu.Items.Clear();
+        // A new menu each time: one that's opened again after the window has changed size ignores the first click.
+        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
         foreach (var pair in headphones.Pairs)
         {
             var item = new RadioMenuFlyoutItem { Text = pair.Name, GroupName = "Pairs", IsChecked = pair.Id == headphones.Shown?.Id };
             item.Click += (_, _) => headphones.Show(pair);
-            PairMenu.Items.Add(item);
+            menu.Items.Add(item);
         }
+        menu.ShowAt(Switcher);
     }
 
     static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
