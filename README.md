@@ -13,7 +13,7 @@ Control your headphones and earbuds from the Mac menu bar or the Windows taskbar
 The goal is one app for any pair, whatever the brand. It works with two brands so far, and we're adding more brands and models:
 
 - **SOUNDPEATS:** Space Pro, C30 and, most likely, [nearly every other model](#which-models-work)
-- **oraimo:** SpaceBuds Fit, with more models to come
+- **oraimo:** SpaceBuds Fit and, most likely, [nearly every other model](#which-models-work), such as FreePods 4, BoomPop Pro and OpenSnap
 
 It used to be called Space Pro, after the headphones it started with.
 
@@ -21,10 +21,10 @@ It used to be called Space Pro, after the headphones it started with.
 
 ## What it does
 
-- See the battery level, or both earbuds' on oraimo
+- See the battery level, or each earbud's on oraimo
 - Switch between Noise Cancellation, Transparency and Off
 - Turn Game Mode, Movie Mode and Dual Device Connection on or off
-- On oraimo SpaceBuds Fit, turn Spatial Audio (Sound360) and In-Ear Detection on or off
+- On oraimo SpaceBuds Fit and similar models, turn Spatial Audio (Sound360) and In-Ear Detection on or off
 
 The panel shows only the settings your model has. With two pairs connected, it opens on the one you're listening to; click the name at the top to switch.
 
@@ -66,7 +66,7 @@ Versions before 1.3 can't do this, so get 1.3 yourself: quit the app, then insta
 
 - **"The headphones aren't answering":** they only talk to one app at a time. Close their app on your phone. If that doesn't help, turn the headphones off and on. If it never works, your model may be [one that can't](#which-models-work).
 - **It never connects on a Mac:** check that Anypair Headphones is allowed in **System Settings → Privacy & Security → Bluetooth**.
-- **oraimo earbuds don't show their settings:** close the oraimo app on your phone. While it's open, the earbuds only talk to it. Otherwise it takes 2 or 3 seconds, or up to 30 the first time.
+- **oraimo models don't show their settings:** close the oraimo app on your phone. While it's open, they only talk to it. Otherwise it takes 2 or 3 seconds, or up to 30 the first time.
 - **Audio drops when you switch Dual Device Connection:** that's normal for SOUNDPEATS. The headphones reconnect, and the panel comes back after about 11 seconds. If they don't come back by themselves, reconnect them from your computer's Bluetooth menu.
 
 The app only holds the connection while its panel is open, so the phone app works the rest of the time.
@@ -83,11 +83,16 @@ The app only holds the connection while its panel is open, so the phone app work
 | SOUNDPEATS | POP Clip2 | | ✓ | ✓ | ✓ | Not yet |
 | SOUNDPEATS | Clip1 | | ✓ | | ✓ | Not yet |
 | oraimo | SpaceBuds Fit | ✓ | ✓ | | ✓ | Yes, on a Mac. Not yet on Windows |
+| oraimo | SpaceBuds, SpaceBuds 2, 2i, N, Pro, Pro 2 and Z, FreePods Pro+, Necklace 5, BoomPop N, BoomPop Pro | ✓ | ✓ | | ✓ | Not yet |
+| oraimo | FreePods 4, SpacePods, SpaceBuds Neo+, SpaceBuds Lite 2+, BoomPop 3 | ✓ | ✓ | | | Not yet |
+| oraimo | OpenSnap, OpenSnap 2, Air, N and N2, OpenArc, OpenCirclet 2, OpenLoop, SpaceArc, Necklace Neo, BoomPop Air, BoomPop Lite | | ✓ | | ✓ | Not yet |
+| oraimo | FreePods 3C, Lite and Neo, AirBuds 4, Riff 2, SpaceBuds Neo, Air, Air+, Air 2, Lite, Lite 2 and MOCO, OpenSnap HAYATO, OpenSnap N3, OpenArc Air, Necklace Lite, BoomPop2, BoomPop2S | | ✓ | | | Not yet |
 
-- **Not yet** means the model should work: its owners' recordings, collected by [PairFree](https://github.com/Omega-Destroyer/PairFree), show it answering the same commands.
+- **Not yet** means the model should work, but nobody has told us it does. For SOUNDPEATS, owners' recordings collected by [PairFree](https://github.com/Omega-Destroyer/PairFree) show it answering the same commands. For oraimo, the features come from oraimo's shop and from [oraimo-sound-desktop](https://github.com/0xKernelEclipse/oraimo-sound-desktop)'s list of models, so a few ticks may be wrong. The panel goes by what your pair answers, not by this table.
 - **Other SOUNDPEATS models** will probably work, because the official app uses the same commands for nearly all of them. The app finds any headphones with "SOUNDPEATS" in their Bluetooth name.
 - **Capsule3 Pro and Capsule3 Pro+** won't work. They use a different system.
-- **Other oraimo models** won't show up yet. About half of them use different commands, and none has been tried.
+- **oraimo models use one of two sets of commands**, depending on their chip, and the app picks one by the name. So it needs "oraimo" and the model in the Bluetooth name: if you renamed yours, change it back. New models in the families above will probably work too. Speakers and watches won't show up.
+- **Spatial Audio on oraimo** is missing for the models with a Bluetrum chip, such as FreePods 4 and SpaceBuds Pro, because its command isn't known for sure.
 - **Other brands** won't show up yet. Each brand has its own commands, so each one has to be added and tried on a real pair. [Tell us which you have](https://github.com/ouhoy/anypair-headphones/issues/new), and say if you can help try it.
 
 If you try a model that isn't marked Yes, please [say how it went](https://github.com/ouhoy/anypair-headphones/issues).
@@ -130,6 +135,6 @@ The logo is in its own folder too: [make.py](logo/make.py) draws every version o
 
 The SOUNDPEATS commands were worked out by [OpenPeats](https://github.com/Wasabules/OpenPeats), [peats](https://github.com/hamidriaz1998/peats) and [PairFree](https://github.com/Omega-Destroyer/PairFree), then checked on a real Space Pro and C30. [Protocol.swift](mac/Protocol.swift) describes the ones used here.
 
-For oraimo, they come from [oraimo-sound-desktop](https://github.com/0xKernelEclipse/oraimo-sound-desktop) and [OpenSound](https://github.com/Cliffe16/opensound), and the greeting the earbuds need first from [spacebuds-ctl](https://github.com/Desmond123-arch/spacebuds-ctl) and [OpenRCSP](https://github.com/JonyBepary/OpenRCSP-SDK). They were checked on real SpaceBuds Fit and are described in [JieLi.swift](mac/JieLi.swift). The Windows app uses the same commands.
+For oraimo, they come from [oraimo-sound-desktop](https://github.com/0xKernelEclipse/oraimo-sound-desktop) and [OpenSound](https://github.com/Cliffe16/opensound), and the greeting the earbuds need first from [spacebuds-ctl](https://github.com/Desmond123-arch/spacebuds-ctl) and [OpenRCSP](https://github.com/JonyBepary/OpenRCSP-SDK). They were checked on real SpaceBuds Fit and are described in [JieLi.swift](mac/JieLi.swift). The commands for models with a Bluetrum chip, in [Bluetrum.swift](mac/Bluetrum.swift), come from [omarchy-oraimo-freepods](https://github.com/karem505/omarchy-oraimo-freepods), which recorded them from real FreePods 4, and from the sample code of the chip's maker. This app hasn't been tried on a real pair of those yet. The Windows app uses the same commands.
 
 This is an unofficial app. It isn't made or endorsed by SOUNDPEATS, oraimo or any other headphone brand.

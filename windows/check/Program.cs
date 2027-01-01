@@ -1,5 +1,5 @@
-// Replays bytes captured from real headphones: a Space Pro, an H3 (recorded by OpenPeats and PairFree) and oraimo
-// SpaceBuds Fit. Also checks how releases are compared. Run by build.ps1.
+// Replays bytes captured from real headphones: a Space Pro, an H3 (recorded by OpenPeats and PairFree), oraimo SpaceBuds
+// Fit and oraimo FreePods 4 (recorded by omarchy-oraimo-freepods). Also checks how releases are compared. Run by build.ps1.
 using SpacePro;
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception("check failed: " + what); }
