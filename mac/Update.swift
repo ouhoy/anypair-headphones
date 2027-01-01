@@ -1,8 +1,8 @@
 import AppKit
 import CryptoKit
 
-let latestRelease = URL(string: "https://github.com/ouhoy/space-pro-menubar/releases/latest")!
-private let latestReleaseData = URL(string: "https://api.github.com/repos/ouhoy/space-pro-menubar/releases/latest")!
+let latestRelease = URL(string: "https://github.com/ouhoy/anypair-headphones/releases/latest")!
+private let latestReleaseData = URL(string: "https://api.github.com/repos/ouhoy/anypair-headphones/releases/latest")!
 
 private struct Release: Decodable {
     struct File: Decodable { let name: String, browser_download_url: URL, digest: String? }
@@ -40,7 +40,7 @@ func newerVersion(_ tag: String, than current: String) -> String? {
         installing = true
         defer { installing = false }
         do {
-            guard let file = release?.assets.first(where: { $0.name == "Space-Pro.dmg" }) else { throw CocoaError(.fileNoSuchFile) }
+            guard let file = release?.assets.first(where: { $0.name == "Anypair-Headphones.dmg" }) else { throw CocoaError(.fileNoSuchFile) }
             let (data, _) = try await URLSession.shared.data(from: file.browser_download_url)
             let digest = "sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
             guard digest == file.digest else { throw CocoaError(.fileReadCorruptFile) }
@@ -51,7 +51,7 @@ func newerVersion(_ tag: String, than current: String) -> String? {
             let image = folder.appending(path: "new.dmg"), disk = folder.appending(path: "disk"), new = folder.appending(path: "new.app")
             try data.write(to: image)
             try await run("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", disk.path, image.path)
-            let copy = Result { try files.copyItem(at: disk.appending(path: "Space Pro.app"), to: new) }
+            let copy = Result { try files.copyItem(at: disk.appending(path: "Anypair Headphones.app"), to: new) }
             try? await run("/usr/bin/hdiutil", "detach", "-force", disk.path)
             try copy.get()
             // New metadata only: the old app's "downloaded from the internet" mark would get the new one blocked.

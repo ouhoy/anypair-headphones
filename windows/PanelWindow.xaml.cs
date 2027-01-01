@@ -36,7 +36,7 @@ public sealed partial class PanelWindow : Window
         OpenAtLogin.IsChecked = Login.Enabled;
         headphones.Changed += Render;
         Render();
-        tray = new Tray(handle, "Space Pro", Toggle);
+        tray = new Tray(handle, "Anypair Headphones", Toggle);
     }
 
     public void ShowPanel()
@@ -113,7 +113,7 @@ public sealed partial class PanelWindow : Window
     void Render()
     {
         var (link, values) = (headphones.Link, headphones.Values);
-        Switcher.Content = Heading.Text = link == Link.Disconnected ? "Space Pro" : headphones.Shown?.Name ?? "Space Pro";
+        Switcher.Content = Heading.Text = link == Link.Disconnected ? "Anypair Headphones" : headphones.Shown?.Name ?? "Anypair Headphones";
         Switcher.Visibility = Shown(headphones.Pairs.Count > 1);
         Heading.Visibility = Shown(headphones.Pairs.Count < 2);
         Busy.IsActive = link == Link.Connecting;
@@ -212,7 +212,7 @@ public sealed partial class PanelWindow : Window
 static class Login
 {
     public const string Argument = "--login";
-    const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "SpacePro";
+    const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "SpacePro"; // from when the app was called Space Pro; a new one would forget the setting
 
     public static bool Enabled
     {

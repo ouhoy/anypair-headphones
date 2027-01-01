@@ -3,8 +3,8 @@ import IOBluetooth
 import ServiceManagement
 import SwiftUI
 
-@main @MainActor final class SpaceProApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
-    private static let delegate = SpaceProApp()
+@main @MainActor final class AnypairApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    private static let delegate = AnypairApp()
     static func main() {
         NSApplication.shared.delegate = delegate
         NSApp.run()
@@ -16,7 +16,7 @@ import SwiftUI
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        item.button?.image = NSImage(systemSymbolName: "headphones", accessibilityDescription: "Space Pro")
+        item.button?.image = NSImage(systemSymbolName: "headphones", accessibilityDescription: "Anypair Headphones")
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
         let panel = NSHostingController(rootView: Panel(headphones: headphones, updates: updates))
@@ -332,11 +332,11 @@ struct Panel: View {
                         }
                         .pickerStyle(.inline).labelsHidden()
                     } label: {
-                        Text(headphones.name ?? "Space Pro").font(.headline)
+                        Text(headphones.name ?? "Anypair Headphones").font(.headline)
                     }
                     .menuStyle(.borderlessButton).fixedSize().padding(.leading, -3) // in line with the rest
                 } else {
-                    Text(headphones.link == .disconnected ? "Space Pro" : headphones.name ?? "Space Pro").font(.headline).lineLimit(1)
+                    Text(headphones.link == .disconnected ? "Anypair Headphones" : headphones.name ?? "Anypair Headphones").font(.headline).lineLimit(1)
                 }
                 Spacer()
                 if headphones.link == .connecting { ProgressView().controlSize(.small) }

@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Checks the protocol code, then builds "Space Pro.app" next to this script, for Apple silicon and Intel.
-# "./build.sh dmg" also packs it into Space-Pro.dmg for sharing.
+# Checks the protocol code, then builds "Anypair Headphones.app" next to this script, for Apple silicon and Intel.
+# "./build.sh dmg" also packs it into Anypair-Headphones.dmg for sharing.
 set -e
 cd "${0:h}"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-app="Space Pro.app"
+app="Anypair Headphones.app"
 swiftc Protocol.swift JieLi.swift Update.swift check/main.swift -o "$tmp/check" & jobs=($!)
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos14 *.swift -o "$tmp/$arch" & jobs+=($!)
@@ -12,7 +12,7 @@ done
 for j in $jobs; do wait $j; done
 "$tmp/check"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/SpacePro"
+lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/Anypair Headphones"
 cp Info.plist "$app/Contents/"
 mkdir "$tmp/icon"
 xcrun actool ../logo/Logo.icon --app-icon Logo --compile "$tmp/icon" --output-partial-info-plist "$tmp/icon.plist" \
@@ -32,6 +32,10 @@ if [[ $1 == dmg ]]; then
   # The window's look. DS_Store says where the icons go, and is made from layout.py.
   cp dmg/background.tiff "$tmp/dmg/.background.tiff"
   cp dmg/DS_Store "$tmp/dmg/.DS_Store"
-  hdiutil create -quiet -ov -volname "Space Pro" -srcfolder "$tmp/dmg" -format UDZO Space-Pro.dmg
-  echo "Built $PWD/Space-Pro.dmg"
+  hdiutil create -quiet -ov -volname "Anypair Headphones" -srcfolder "$tmp/dmg" -format UDZO Anypair-Headphones.dmg
+  # Up to 1.6 the app was called Space Pro, and updates itself only from a disk with these names.
+  mkdir "$tmp/old"
+  cp -R "$app" "$tmp/old/Space Pro.app"
+  hdiutil create -quiet -ov -volname "Space Pro" -srcfolder "$tmp/old" -format UDZO Space-Pro.dmg
+  echo "Built $PWD/Anypair-Headphones.dmg, and Space-Pro.dmg for updating old versions"
 fi

@@ -1,6 +1,8 @@
 <img src="logo/logo.png" alt="The logo: orange headphones whose ear cups are two switches" width="112">
 
-# Space Pro for Mac and Windows
+# Anypair Headphones
+
+**Your headphones, one click away.**
 
 | Mac | Windows |
 | :-: | :-: |
@@ -8,12 +10,14 @@
 
 Control your headphones and earbuds from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
 
-**It isn't just for the Space Pro.** The app is named after the headphones it started with, but the goal is one app for every brand. It works with two brands so far, and we're adding more brands and models:
+The goal is one app for any pair, whatever the brand. It works with two brands so far, and we're adding more brands and models:
 
 - **SOUNDPEATS:** Space Pro, C30 and, most likely, [nearly every other model](#which-models-work)
 - **oraimo:** SpaceBuds Fit, with more models to come
 
-**Want yours added?** [Open an issue](https://github.com/ouhoy/space-pro-menubar/issues/new) and tell us the brand and model.
+It used to be called Space Pro, after the headphones it started with.
+
+**Want yours added?** [Open an issue](https://github.com/ouhoy/anypair-headphones/issues/new) and tell us the brand and model.
 
 ## What it does
 
@@ -28,9 +32,9 @@ The panel shows only the settings your model has. With two pairs connected, it o
 
 You need macOS 14 or later, and headphones already paired with your Mac.
 
-1. Download **Space-Pro.dmg** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
-2. Open it and drag **Space Pro** into **Applications**.
-3. Open Space Pro. macOS will block it the first time, because the app isn't notarized by Apple. Click **Done**.
+1. Download **Anypair-Headphones.dmg** from the [latest release](https://github.com/ouhoy/anypair-headphones/releases/latest).
+2. Open it and drag **Anypair Headphones** into **Applications**.
+3. Open Anypair Headphones. macOS will block it the first time, because the app isn't notarized by Apple. Click **Done**.
 4. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
 5. Allow Bluetooth when macOS asks.
 
@@ -40,15 +44,15 @@ Then click the headphones icon in the menu bar. Tick **Open at Login** to keep i
 
 You need a 64-bit Windows 11 PC, and headphones already paired with it.
 
-1. Download **Space-Pro-Setup.exe** from the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest).
+1. Download **Anypair-Headphones-Setup.exe** from the [latest release](https://github.com/ouhoy/anypair-headphones/releases/latest).
 2. Open it. Windows will say it protected your PC, because the installer isn't signed. Click **More info**, then **Run anyway**.
 3. Click **Install**, then **Finish**.
 
 The first start takes a few seconds while the app unpacks itself into your temp folder. After that the panel opens above the taskbar clock.
 
-It installs for you only, so Windows doesn't ask for an administrator. To remove it, go to **Settings → Apps → Installed apps**. If you've been using `SpacePro.exe` by itself, the installer closes it and takes over, and you can delete the old file. That file is still on the release page if you'd rather not install anything.
+It installs for you only, so Windows doesn't ask for an administrator. To remove it, go to **Settings → Apps → Installed apps**. If you've been using the app without installing it, the installer closes it and takes over, and you can delete the old file. If you'd rather not install anything, download `Anypair-Headphones.exe` instead.
 
-Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening Space Pro again from the Start menu also brings the panel back. Tick **Open at Login** to start it with Windows.
+Windows keeps a new app's icon behind the **^** arrow on the taskbar: drag the headphones icon out of there to keep it in view. Opening Anypair Headphones again from the Start menu also brings the panel back. Tick **Open at Login** to start it with Windows.
 
 ## Updates
 
@@ -56,12 +60,12 @@ When a newer version is out, the panel says so and shows an **Update** button. C
 
 The app asks GitHub about new versions at most once a day, when you open the panel, and sends nothing about you or your headphones.
 
-Versions before 1.3 can't do this, so get 1.3 yourself: quit Space Pro, then install the [latest release](https://github.com/ouhoy/space-pro-menubar/releases/latest) in place of the old one.
+Versions before 1.3 can't do this, so get 1.3 yourself: quit the app, then install the [latest release](https://github.com/ouhoy/anypair-headphones/releases/latest) in place of the old one.
 
 ## If something isn't working
 
 - **"The headphones aren't answering":** they only talk to one app at a time. Close their app on your phone. If that doesn't help, turn the headphones off and on. If it never works, your model may be [one that can't](#which-models-work).
-- **It never connects on a Mac:** check that Space Pro is allowed in **System Settings → Privacy & Security → Bluetooth**.
+- **It never connects on a Mac:** check that Anypair Headphones is allowed in **System Settings → Privacy & Security → Bluetooth**.
 - **oraimo earbuds don't show their settings:** close the oraimo app on your phone. While it's open, the earbuds only talk to it. Otherwise it takes 2 or 3 seconds, or up to 30 the first time.
 - **Audio drops when you switch Dual Device Connection:** that's normal for SOUNDPEATS. The headphones reconnect, and the panel comes back after about 11 seconds. If they don't come back by themselves, reconnect them from your computer's Bluetooth menu.
 
@@ -84,9 +88,9 @@ The app only holds the connection while its panel is open, so the phone app work
 - **Other SOUNDPEATS models** will probably work, because the official app uses the same commands for nearly all of them. The app finds any headphones with "SOUNDPEATS" in their Bluetooth name.
 - **Capsule3 Pro and Capsule3 Pro+** won't work. They use a different system.
 - **Other oraimo models** won't show up yet. About half of them use different commands, and none has been tried.
-- **Other brands** won't show up yet. Each brand has its own commands, so each one has to be added and tried on a real pair. [Tell us which you have](https://github.com/ouhoy/space-pro-menubar/issues/new), and say if you can help try it.
+- **Other brands** won't show up yet. Each brand has its own commands, so each one has to be added and tried on a real pair. [Tell us which you have](https://github.com/ouhoy/anypair-headphones/issues/new), and say if you can help try it.
 
-If you try a model that isn't marked Yes, please [say how it went](https://github.com/ouhoy/space-pro-menubar/issues).
+If you try a model that isn't marked Yes, please [say how it went](https://github.com/ouhoy/anypair-headphones/issues).
 
 On SOUNDPEATS earbuds, the battery level is the left earbud's. On the H3 and Air5 Pro+, turning on Dual Device Connection turns LDAC off, and Game Mode only works while LDAC is off.
 
@@ -105,22 +109,22 @@ The code for each version is in its own folder: [mac](mac) (Swift) and [windows]
 **Mac:** with Xcode 26 or later installed, run this from the `mac` folder:
 
 ```sh
-./build.sh       # builds Space Pro.app
-./build.sh dmg   # also packs Space-Pro.dmg
+./build.sh       # builds Anypair Headphones.app
+./build.sh dmg   # also packs Anypair-Headphones.dmg
 ```
 
 **Windows:** install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run this in PowerShell from the `windows` folder:
 
 ```powershell
 .\build.ps1         # builds dist\SpacePro.exe
-.\build.ps1 setup   # also makes dist\Space-Pro-Setup.exe
+.\build.ps1 setup   # also makes dist\Anypair-Headphones-Setup.exe
 ```
 
 The installer also needs [Inno Setup](https://jrsoftware.org/isdl.php) 6.7 or later. If the code is in a WSL folder, the build goes to `%LOCALAPPDATA%\SpaceProBuild\dist` instead.
 
 The logo is in its own folder too: [make.py](logo/make.py) draws every version of it for both apps, and the pictures in the installers.
 
-**To publish a new version:** set the same version number in [Info.plist](mac/Info.plist) and [SpacePro.csproj](windows/SpacePro.csproj), then add `Space-Pro.dmg`, `Space-Pro-Setup.exe` and `SpacePro.exe` to a GitHub release tagged with that number, such as `v1.3`. Keep those file names: the apps look for `Space-Pro.dmg` and `SpacePro.exe` to update themselves.
+**To publish a new version:** set the same version number in [Info.plist](mac/Info.plist) and [SpacePro.csproj](windows/SpacePro.csproj), then add `Anypair-Headphones.dmg`, `Anypair-Headphones-Setup.exe` and `Anypair-Headphones.exe` to a GitHub release tagged with that number, such as `v1.7`. Keep those file names: the apps look for them to update themselves. Add `Space-Pro.dmg` and `SpacePro.exe` too, which the builds also make: versions up to 1.6 look for those.
 
 ## Credits
 

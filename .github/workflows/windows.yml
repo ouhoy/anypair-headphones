@@ -23,8 +23,8 @@ jobs:
         run: windows\build.ps1 setup
       - name: Install the app, take a picture of it and remove it
         run: |
-          $folder = "$env:LOCALAPPDATA\Programs\Space Pro"
-          Start-Process windows\dist\Space-Pro-Setup.exe /VERYSILENT -Wait
+          $folder = "$env:LOCALAPPDATA\Programs\Anypair Headphones"
+          Start-Process windows\dist\Anypair-Headphones-Setup.exe /VERYSILENT -Wait
           $app = Start-Process $folder\SpacePro.exe -PassThru
           Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -37,7 +37,7 @@ jobs:
           if (Test-Path $folder) { throw "Uninstalling left $folder behind" }
       - uses: actions/upload-artifact@v7
         with:
-          name: SpacePro
+          name: Anypair-Headphones
           path: windows/dist/*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
