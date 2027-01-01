@@ -1,3 +1,12 @@
+/// How one brand's headphones are asked about a setting, and how one is changed. Values are always: battery in percent,
+/// noise control 0 off, 1 noise cancellation, 2 transparency, and the rest 0 or 1. Nil means the brand doesn't have it.
+protocol Language {
+    mutating func ask(_ setting: Setting) -> [UInt8]?
+    mutating func set(_ setting: Setting, _ value: UInt8) -> [UInt8]?
+    /// Splits what arrives into replies; they can arrive glued together or cut in half.
+    mutating func feed(_ bytes: [UInt8]) -> [(setting: Setting, value: UInt8)]
+}
+
 // SOUNDPEATS control frames, as confirmed on a Space Pro (firmware ZKLXSPACEPRO_20250701_v1.0.17). Most other
 // models use the same ones and just don't answer for a setting they lack:
 //   send   FF 04 00 <len> 00 0A 03 <op> <payload>
@@ -14,9 +23,11 @@ func frame(_ opcode: UInt8, _ payload: [UInt8] = []) -> [UInt8] {
     [0xFF, 0x04, 0x00, UInt8(payload.count), 0x00, 0x0A, 0x03, opcode] + payload
 }
 
-/// Splits the serial stream into replies; they can arrive glued together or cut in half.
-struct FrameReader {
+struct Soundpeats: Language {
     private var buffer: [UInt8] = []
+
+    func ask(_ setting: Setting) -> [UInt8]? { frame(setting.rawValue) }
+    func set(_ setting: Setting, _ value: UInt8) -> [UInt8]? { frame(setting.setOpcode, [value]) }
 
     mutating func feed(_ bytes: [UInt8]) -> [(setting: Setting, value: UInt8)] {
         buffer += bytes

@@ -16,6 +16,8 @@
 
             <Grid>
                 <TextBlock x:Name="Heading" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                <!-- Instead of the heading when two pairs are connected. Its negative margin lines the name up with the rest. -->
+                <DropDownButton x:Name="Switcher" FontWeight="SemiBold" Background="Transparent" BorderThickness="0" Padding="8,4" Margin="-8,-6,0,-6" Click="SwitcherClicked" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                     <ProgressRing x:Name="Busy" Width="16" Height="16" VerticalAlignment="Center" />
                     <TextBlock x:Name="BatteryText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
