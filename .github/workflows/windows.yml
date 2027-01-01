@@ -35,6 +35,13 @@ jobs:
           if ($app.HasExited) { throw "SpacePro.exe closed by itself, with code $($app.ExitCode)" }
           Start-Process $folder\unins000.exe /VERYSILENT -Wait
           if (Test-Path $folder) { throw "Uninstalling left $folder behind" }
+      - name: Open the copy that needs no installing
+        run: |
+          $app = Start-Process windows\dist\Anypair-Headphones.exe -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw "Anypair-Headphones.exe closed by itself, with code $($app.ExitCode)" }
+          $app.Kill()
+          $app.WaitForExit()
       - uses: actions/upload-artifact@v7
         with:
           name: Anypair-Headphones

@@ -24,8 +24,10 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- Leaves out the parts of .NET the app never calls: the built folder is 80 MB with this, 170 MB without. -->
     <PublishTrimmed>true</PublishTrimmed>
-    <!-- Without this, "dotnet publish" leaves out SpacePro.pri (the compiled XAML) and the app dies at startup. -->
+    <!-- Without this, "dotnet publish" leaves out the .pri file (the compiled XAML) and the app dies at startup. -->
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Its usual name, SpacePro.pri, is only found by an app called SpacePro.exe. People download it under other names. -->
+    <ProjectPriFileName>resources.pri</ProjectPriFileName>
     <!-- No debug symbols in the folder people download: they carry the build machine's folder names. -->
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
