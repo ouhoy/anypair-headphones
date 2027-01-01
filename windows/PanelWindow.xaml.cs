@@ -22,7 +22,7 @@ public sealed partial class PanelWindow : Window
     {
         InitializeComponent();
         handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        toggles = new() { [Setting.Game] = (GameRow, Game), [Setting.Movie] = (MovieRow, Movie), [Setting.DualDevice] = (DualDeviceRow, DualDevice) };
+        toggles = new() { [Setting.Game] = (GameRow, Game), [Setting.Movie] = (MovieRow, Movie), [Setting.Spatial] = (SpatialRow, Spatial), [Setting.InEar] = (InEarRow, InEar), [Setting.DualDevice] = (DualDeviceRow, DualDevice) };
 
         var presenter = (OverlappedPresenter)AppWindow.Presenter;
         presenter.SetBorderAndTitleBar(true, false);
@@ -102,6 +102,14 @@ public sealed partial class PanelWindow : Window
         AppWindow.MoveAndResize(new(area.X + area.Width - width - gap, area.Y + area.Height - tall - gap, width, tall));
     }
 
+    static void ShowBattery(TextBlock text, FontIcon icon, string side, int? level)
+    {
+        text.Visibility = icon.Visibility = Shown(level != null);
+        text.Text = $"{side}{level}%";
+        int tenths = Math.Clamp((int)Math.Round((level ?? 0) / 10.0), 0, 10);
+        icon.Glyph = ((char)(tenths == 10 ? 0xE83F : 0xE850 + tenths)).ToString(); // Battery0 … Battery10
+    }
+
     void Render()
     {
         var (link, values) = (headphones.Link, headphones.Values);
@@ -111,11 +119,12 @@ public sealed partial class PanelWindow : Window
         Busy.IsActive = link == Link.Connecting;
         Busy.Visibility = Shown(link == Link.Connecting);
 
-        bool hasBattery = values.TryGetValue(Setting.Battery, out byte battery);
-        BatteryText.Visibility = BatteryIcon.Visibility = Shown(hasBattery);
-        BatteryText.Text = $"{battery}%";
-        int tenths = Math.Clamp((int)Math.Round(battery / 10.0), 0, 10);
-        BatteryIcon.Glyph = ((char)(tenths == 10 ? 0xE83F : 0xE850 + tenths)).ToString(); // Battery0 … Battery10
+        bool each = values.ContainsKey(Setting.Left);
+        EachBattery.Visibility = Shown(each);
+        ShowBattery(BatteryText, BatteryIcon, "", each ? null : Level(Setting.Battery));
+        ShowBattery(LeftText, LeftIcon, "L ", Level(Setting.Left));
+        ShowBattery(RightText, RightIcon, "R ", Level(Setting.Right));
+        int? Level(Setting setting) => values.TryGetValue(setting, out byte level) && (level > 0 || setting == Setting.Battery) ? level : null;
 
         Message.Text = link switch
         {

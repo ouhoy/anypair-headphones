@@ -6,7 +6,11 @@
 // be 03 (H3), and a battery of FF means "unknown".
 namespace SpacePro;
 
-enum Setting : byte { Battery = 0x06, Game = 0x0E, Noise = 0x10, DualDevice = 0x14, Movie = 0x27 }
+enum Setting : byte
+{
+    Battery = 0x06, Game = 0x0E, Noise = 0x10, DualDevice = 0x14, Movie = 0x27,
+    Spatial = 0xF0, InEar = 0xF1, Left = 0xF2, Right = 0xF3, // only oraimo; the last two are each earbud's battery, 0 if it's away
+}
 
 /// How one brand's headphones are asked about a setting, and how one is changed. Values are always: battery in percent,
 /// noise control 0 off, 1 noise cancellation, 2 transparency, and the rest 0 or 1. Null means the brand doesn't have it.
@@ -25,8 +29,8 @@ sealed class Soundpeats : ILanguage
     static byte[] Frame(int opcode, params byte[] payload) =>
         [0xFF, 0x04, 0x00, (byte)payload.Length, 0x00, 0x0A, 0x03, (byte)opcode, .. payload];
 
-    public byte[] Ask(Setting setting) => Frame((byte)setting);
-    public byte[] Set(Setting setting, byte value) => Frame((byte)setting + 1, value);
+    public byte[]? Ask(Setting setting) => setting < Setting.Spatial ? Frame((byte)setting) : null;
+    public byte[]? Set(Setting setting, byte value) => setting < Setting.Spatial ? Frame((byte)setting + 1, value) : null;
 
     public List<(Setting Setting, byte Value)> Feed(byte[] bytes)
     {

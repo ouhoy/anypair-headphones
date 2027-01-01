@@ -7,8 +7,8 @@ static void Check(bool ok, string what) { if (!ok) throw new Exception("check fa
 static byte[] Bytes(string hex) => Convert.FromHexString(hex.Replace(" ", ""));
 
 var reader = new Soundpeats();
-Check(reader.Set(Setting.Noise, 1).SequenceEqual(Bytes("FF 04 00 01 00 0A 03 11 01")), "set noise frame");
-Check(reader.Ask(Setting.Movie).SequenceEqual(Bytes("FF 04 00 00 00 0A 03 27")) && reader.Set(Setting.DualDevice, 1)[7] == 0x15, "ask frame and set opcode");
+Check(reader.Set(Setting.Noise, 1)!.SequenceEqual(Bytes("FF 04 00 01 00 0A 03 11 01")), "set noise frame");
+Check(reader.Ask(Setting.Movie)!.SequenceEqual(Bytes("FF 04 00 00 00 0A 03 27")) && reader.Set(Setting.DualDevice, 1)![7] == 0x15, "ask frame and set opcode");
 
 byte[] battery60 = [0xFF, 4, 0, 2, 0, 0x0A, 0x83, 0x06, 0, 0x3C];
 byte[] dualOn = [0xFF, 4, 0, 2, 0, 0x0A, 0x83, 0x14, 0, 1];
@@ -34,7 +34,11 @@ Check(fit.Set(Setting.Noise, 2) == null, "no noise change before the earbuds hav
 var noise = Bytes("FE DC BA 00 07 00 2C 00 01 FF 0A 0D 01 40 00 40 00 40 00 40 00 1D 0E 03 00 40 00 40 00 40 00 40 00 01 40 00 40 00 40 00 40 00 02 40 00 40 00 20 00 20 00 EF");
 Check(fit.Feed(noise[..20]).Count == 0 && fit.Feed(noise[20..]).SequenceEqual([(Setting.Noise, (byte)1)]), "noise control, cut in half");
 Check(fit.Set(Setting.Noise, 2)![8..].SequenceEqual(Bytes("FF 0A 0D 02 40 00 40 00 20 00 20 00 EF")), "transparency with the strength they listed");
-Check(fit.Feed(Bytes("FE 01 02 FE DC BA 00 C1 00 13 00 01 04 00 E4 5F 00 02 04 02 02 05 02 07 06 05 D6 00 00 EF")).SequenceEqual([(Setting.Battery, (byte)95), (Setting.Game, (byte)1)]), "lowest battery, one earbud charging, and game mode");
+Check(fit.Feed(Bytes("FE 01 02 FE DC BA 00 C1 00 13 00 01 04 00 E4 5F 00 02 04 02 02 05 02 07 06 05 D6 00 00 EF")).SequenceEqual([(Setting.Battery, (byte)95), (Setting.Left, (byte)100), (Setting.Right, (byte)95), (Setting.Game, (byte)1)]), "both batteries, one earbud charging, and game mode");
+Check(fit.Feed(Bytes("FE DC BA 00 C1 00 07 00 06 04 00 00 5A 00 EF")).SequenceEqual([(Setting.Battery, (byte)90), (Setting.Left, (byte)0), (Setting.Right, (byte)90)]), "the left earbud is away");
+Check(fit.Feed(Bytes("FE DC BA 80 FF 00 03 7B 10 02 EF")).SequenceEqual([(Setting.Spatial, (byte)1)]) && fit.Set(Setting.Spatial, 0)![^3..].SequenceEqual(Bytes("10 01 EF")), "spatial audio");
+Check(fit.Feed(Bytes("FE DC BA 80 FF 00 03 81 1D 02 EF FE DC BA 80 FF 00 03 82 21 02 EF")).SequenceEqual([(Setting.InEar, (byte)1)]) && fit.Ask(Setting.InEar)![^3..].SequenceEqual(Bytes("1D 00 EF")), "in-ear detection, and a command it doesn't know");
+Check(new Soundpeats().Ask(Setting.Spatial) == null && new Soundpeats().Set(Setting.Spatial, 1) == null, "no spatial audio on SOUNDPEATS");
 Check(fit.Feed(Bytes("FE DC BA 80 FF 00 03 07 0A 01 EF FE DC BA 00 FF 00 02 00 07 EF")).SequenceEqual([(Setting.DualDevice, (byte)0)]), "dual device");
 Check(fit.Feed(Bytes("FE DC BA 80 09 00 0D 13 FF 0A 0D 00 40 00 40 00 40 00 40 00 EF")).SequenceEqual([(Setting.Noise, (byte)0)]), "notice after a change");
 Check(fit.Feed(Bytes("FE DC BA 00 07 00 04 01 05 FF 0D EF FE DC BA 00 C1 00 04 00 01 FF 00 EF")).Count == 0, "a refusal and a broken list");

@@ -25,6 +25,13 @@
                 </StackPanel>
             </Grid>
 
+            <StackPanel x:Name="EachBattery" Orientation="Horizontal" Spacing="8" Margin="0,-6,0,0">
+                <TextBlock x:Name="LeftText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <FontIcon x:Name="LeftIcon" FontSize="18" Margin="0,0,8,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="RightText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <FontIcon x:Name="RightIcon" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
             <TextBlock x:Name="Message" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
             <StackPanel x:Name="NoiseSection" Spacing="8">
@@ -47,6 +54,16 @@
                 <Grid x:Name="MovieRow">
                     <TextBlock Text="Movie Mode" VerticalAlignment="Center" />
                     <ToggleSwitch x:Name="Movie" Tag="Movie" Toggled="Toggled" AutomationProperties.Name="Movie Mode"
+                                  HorizontalAlignment="Right" MinWidth="0" Margin="0,0,-12,0" OnContent="" OffContent="" />
+                </Grid>
+                <Grid x:Name="SpatialRow">
+                    <TextBlock Text="Spatial Audio" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="Spatial" Tag="Spatial" Toggled="Toggled" AutomationProperties.Name="Spatial Audio"
+                                  HorizontalAlignment="Right" MinWidth="0" Margin="0,0,-12,0" OnContent="" OffContent="" />
+                </Grid>
+                <Grid x:Name="InEarRow">
+                    <TextBlock Text="In-Ear Detection" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="InEar" Tag="InEar" Toggled="Toggled" AutomationProperties.Name="In-Ear Detection"
                                   HorizontalAlignment="Right" MinWidth="0" Margin="0,0,-12,0" OnContent="" OffContent="" />
                 </Grid>
                 <Grid x:Name="DualDeviceRow">

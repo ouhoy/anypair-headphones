@@ -201,7 +201,7 @@ sealed class Headphones
             {
                 HangUp();
                 Hold(opened ? 6 : 0.5, pair.Id); // gone quiet: the link may be about to drop
-                failures += opened ? 2 : 1;
+                failures += opened || pair.IsOraimo ? 2 : 1;
                 SetLink(failures < 2 ? Link.Connecting : Link.Silent);
                 if (Link == Link.Silent) early.Clear();
             }
@@ -220,8 +220,8 @@ sealed class Headphones
         var opening = connection = Nearby.ConnectionTo(pair);
         opening.Received = Receive;
         var open = opening.Open(stop);
-        // Until now the last settings were there to click. This is taking too long for that.
-        if (await Task.WhenAny(open, Sleep(5000, stop)) != open && !stop.IsCancellationRequested && Link == Link.Ready) SetLink(Link.Connecting);
+        // oraimo usually take 2 or 3 seconds, but never answer while their phone app has them.
+        if (await Task.WhenAny(open, Sleep(5000, stop)) != open && !stop.IsCancellationRequested) SetLink(pair.IsOraimo ? Link.Silent : Link.Connecting);
         await open;
     }
 
