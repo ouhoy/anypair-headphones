@@ -64,8 +64,10 @@ import SwiftUI
     private var lowEnergy: LowEnergy? // instead of the channel, for oraimo with a JieLi chip
     private var isOpen: Bool { channel != nil && openResult == kIOReturnSuccess || lowEnergy?.isOpen == true }
     private var language: Language = Soundpeats()
-    /// Clicks from before the connection was there. They're sent as soon as it is.
+    /// Clicks from before the headphones had answered the first questions. They're sent as soon as they have: some refuse
+    /// changes until they've been asked something, or want the noise mode together with the strength they answered.
     private var early: [Setting: UInt8] = [:]
+    private var hasAnswered = false
     /// The noise mode the headphones still have to accept.
     private var wantedNoise: UInt8?
     private var replyCount = 0
@@ -126,7 +128,7 @@ import SwiftUI
     func set(_ setting: Setting, _ value: UInt8) {
         chosen = shown // stay with this pair, even if the change makes it reconnect
         values[setting] = value
-        if isOpen { Task { await send(setting, value) } } else { early[setting] = value }
+        if isOpen, hasAnswered { Task { await send(setting, value) } } else { early[setting] = value }
     }
 
     private func send(_ setting: Setting, _ value: UInt8) async {
@@ -185,9 +187,9 @@ import SwiftUI
             let opened = isOpen, before = replyCount
             if opened {
                 for s in Setting.allCases { await request(language.ask(s)) }
-                // Not before the questions: some refuse changes until they've been asked something, or want the noise
-                // mode together with the strength they answered.
-                while replyCount > before, let (setting, value) = early.first {
+                if Task.isCancelled { return } // the panel may be open again already, with clicks for the next round
+                hasAnswered = replyCount > before
+                while hasAnswered, let (setting, value) = early.first {
                     await send(setting, value)
                     early[setting] = nil
                 }
@@ -259,6 +261,7 @@ import SwiftUI
 
     private func open(_ device: IOBluetoothDevice) async {
         language = Self.language(of: device) ?? Soundpeats()
+        hasAnswered = false
         if Self.usesLowEnergy(device) { return await openLowEnergy(device) }
         openResult = nil
         var new: IOBluetoothRFCOMMChannel?

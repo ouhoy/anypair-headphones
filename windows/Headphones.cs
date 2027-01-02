@@ -30,8 +30,10 @@ sealed class Headphones
     readonly Dictionary<string, Dictionary<Setting, byte>> remembered = [];
     Connection? connection;
     ILanguage language = new Soundpeats();
-    /// Clicks from before the connection was there. They're sent as soon as it is.
+    /// Clicks from before the headphones had answered the first questions. They're sent as soon as they have: some refuse
+    /// changes until they've been asked something, or want the noise mode together with the strength they answered.
     readonly Dictionary<Setting, byte> early = [];
+    bool hasAnswered;
     /// The noise mode the headphones still have to accept.
     byte? wantedNoise;
     int replyCount;
@@ -87,7 +89,7 @@ sealed class Headphones
         chosen = Shown?.Id; // stay with this pair, even if the change makes it reconnect
         Values[setting] = value;
         Changed?.Invoke();
-        if (IsOpen) _ = Send(setting, value);
+        if (IsOpen && hasAnswered) _ = Send(setting, value);
         else early[setting] = value;
     }
 
@@ -193,9 +195,9 @@ sealed class Headphones
             if (opened)
             {
                 foreach (var setting in Enum.GetValues<Setting>()) await Request(language.Ask(setting));
-                // Not before the questions: some refuse changes until they've been asked something, or want the noise
-                // mode together with the strength they answered.
-                while (early.Count > 0 && replyCount > before)
+                if (stop.IsCancellationRequested) return; // the panel may be open again already, with clicks for the next round
+                hasAnswered = replyCount > before;
+                while (early.Count > 0 && hasAnswered)
                 {
                     var (setting, value) = early.First();
                     await Send(setting, value);
@@ -229,6 +231,7 @@ sealed class Headphones
     {
         HangUp();
         language = pair.Language;
+        hasAnswered = false;
         var opening = connection = Nearby.ConnectionTo(pair);
         opening.Received = Receive;
         var open = opening.Open(stop);
