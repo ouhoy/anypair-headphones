@@ -1,0 +1,46 @@
+name: Your headphones
+description: Ask for a model, say how yours works, or report a problem
+title: "[Brand and model]: "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this about?
+      options:
+        - My headphones can't be controlled yet, and I'd like them added
+        - My headphones work
+        - Something doesn't work
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model
+      description: And the name they have in your Bluetooth settings, if it's different.
+      placeholder: Nothing Ear (3)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app, and your computer
+      description: The version is at the bottom of the panel.
+      placeholder: 1.9 on a Mac with macOS 27
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      description: Leave out what your headphones don't have.
+      options:
+        - label: Battery level
+        - label: Noise Cancellation, Transparency and Off
+        - label: Game Mode
+        - label: Movie Mode
+        - label: Spatial Audio
+        - label: In-Ear Detection
+        - label: Dual Device Connection
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: If something doesn't work, say what you clicked and what happened. If you'd like a model added, say whether you can help try it.

@@ -45,7 +45,7 @@ sealed class Bluetrum(bool oneBattery = false) : ILanguage
     {
         Setting.Battery => Frame(0x27, 0xFE, 0, 0x01, 0), // FE: what the model can do
         _ when ItemOf.TryGetValue(setting, out byte item) => Frame(0x27, item, 0),
-        _ => null, // the battery's answer has left and right
+        _ => null, // the battery's answer has all of them
     };
 
     public byte[]? Set(Setting setting, byte value) => setting switch
@@ -91,12 +91,10 @@ sealed class Bluetrum(bool oneBattery = false) : ILanguage
         }
     }
 
-    /// Left, right and case, each with a top bit for charging; 0 is an earbud that's away. Both kinds of chip send this.
+    /// Left, right and case. Both kinds of chip send this, and headphones may leave some of it out.
     public static List<(Setting, byte)> Battery(byte[] value, bool oneBattery)
     {
-        byte[] levels = [.. value.Take(2).Select(b => (byte)(b & 0x7F)).Select(b => b <= 100 ? b : (byte)0)];
-        if (!levels.Any(b => b > 0)) return [];
-        byte lowest = levels.Where(b => b > 0).Min();
-        return oneBattery ? [(Setting.Battery, lowest)] : [(Setting.Battery, lowest), (Setting.Left, levels[0]), (Setting.Right, levels[^1])];
+        value = [.. value, 0, 0, 0];
+        return oneBattery ? Brand.Batteries(value[0] > 0 ? value[0] : value[1]) : Brand.Batteries(value[..3]);
     }
 }

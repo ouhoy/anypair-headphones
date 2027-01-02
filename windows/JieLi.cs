@@ -25,7 +25,7 @@ sealed class JieLi(bool oneBattery = false) : ILanguage
         Setting.Game => Frame(0xC1, 0, 0, 0, 0x20),
         Setting.Noise => Frame(0x07, 0xFF, 0, 0, 0x60, 0), // the current mode, and the list of all
         _ when Switches.TryGetValue(setting, out byte command) => Frame(0xFF, command, 0),
-        _ => null, // the battery's answer has left and right
+        _ => null, // the battery's answer has all of them
     };
 
     public byte[]? Set(Setting setting, byte value) => setting switch

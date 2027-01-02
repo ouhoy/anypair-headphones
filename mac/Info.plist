@@ -7,7 +7,7 @@
 <key>CFBundleIconName</key><string>Logo</string>
 <key>CFBundleName</key><string>Anypair Headphones</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.8</string>
+<key>CFBundleShortVersionString</key><string>1.9</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSBluetoothAlwaysUsageDescription</key><string>Controls your headphones.</string>

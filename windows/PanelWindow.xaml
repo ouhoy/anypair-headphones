@@ -29,10 +29,14 @@
                 <TextBlock x:Name="LeftText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <FontIcon x:Name="LeftIcon" FontSize="18" Margin="0,0,8,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock x:Name="RightText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <FontIcon x:Name="RightIcon" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <FontIcon x:Name="RightIcon" FontSize="18" Margin="0,0,8,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="CaseText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <FontIcon x:Name="CaseIcon" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
             <TextBlock x:Name="Message" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <HyperlinkButton x:Name="AskForIt" Content="Ask for it to be added" Padding="0" Margin="0,-6,0,0" />
 
             <StackPanel x:Name="NoiseSection" Spacing="8">
                 <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
@@ -81,6 +85,10 @@
             <Grid>
                 <CheckBox x:Name="OpenAtLogin" Content="Open at Login" Click="OpenAtLoginClicked" />
                 <Button Content="Quit" HorizontalAlignment="Right" Click="QuitClicked" />
+            </Grid>
+            <Grid>
+                <TextBlock x:Name="VersionText" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <HyperlinkButton x:Name="Report" Content="Report a problem" FontSize="12" Padding="0" HorizontalAlignment="Right" />
             </Grid>
         </StackPanel>
     </ScrollViewer>

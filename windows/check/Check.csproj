@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Protocol.cs;..\JieLi.cs;..\Bluetrum.cs;..\Update.cs" />
+    <Compile Include="..\Protocol.cs;..\JieLi.cs;..\Bluetrum.cs;..\NothingEar.cs;..\Update.cs" />
   </ItemGroup>
 </Project>

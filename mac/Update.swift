@@ -2,6 +2,9 @@ import AppKit
 import CryptoKit
 
 let latestRelease = URL(string: "https://github.com/ouhoy/anypair-headphones/releases/latest")!
+let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+/// The form for new issues, with the version filled in.
+let feedback = URL(string: "https://github.com/ouhoy/anypair-headphones/issues/new?template=headphones.yml&version=\(appVersion)%20on%20a%20Mac")!
 private let latestReleaseData = URL(string: "https://api.github.com/repos/ouhoy/anypair-headphones/releases/latest")!
 
 private struct Release: Decodable {
@@ -26,12 +29,11 @@ func newerVersion(_ tag: String, than current: String) -> String? {
     /// Asks GitHub for the newest release, at most once a day.
     func check() async {
         guard -checked.timeIntervalSinceNow > 24 * 60 * 60, !installing,
-              let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
               let (data, _) = try? await URLSession.shared.data(from: latestReleaseData),
               let latest = try? JSONDecoder().decode(Release.self, from: data) else { return } // offline: try again next time
         checked = Date()
         release = latest
-        version = newerVersion(latest.tag_name, than: current)
+        version = newerVersion(latest.tag_name, than: appVersion)
     }
 
     /// Puts the new version in this app's place and starts it. If anything goes wrong, this app stays, and the

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -34,6 +35,8 @@ public sealed partial class PanelWindow : Window
 
         if (Login.Enabled) Login.Enabled = true; // the app may have been moved since
         OpenAtLogin.IsChecked = Login.Enabled;
+        VersionText.Text = $"Version {Update.Current}";
+        Report.NavigateUri = AskForIt.NavigateUri = Update.Feedback;
         headphones.Changed += Render;
         Render();
         tray = new Tray(handle, "Anypair Headphones", Toggle);
@@ -102,12 +105,16 @@ public sealed partial class PanelWindow : Window
         AppWindow.MoveAndResize(new(area.X + area.Width - width - gap, area.Y + area.Height - tall - gap, width, tall));
     }
 
-    static void ShowBattery(TextBlock text, FontIcon icon, string side, int? level)
+    static void ShowBattery(TextBlock text, FontIcon icon, string side, byte? value)
     {
-        text.Visibility = icon.Visibility = Shown(level != null);
+        text.Visibility = icon.Visibility = Shown(value != null);
+        int level = (value ?? 0) & 0x7F;
+        bool charging = value > 0x7F;
         text.Text = $"{side}{level}%";
-        int tenths = Math.Clamp((int)Math.Round((level ?? 0) / 10.0), 0, 10);
-        icon.Glyph = ((char)(tenths == 10 ? 0xE83F : 0xE850 + tenths)).ToString(); // Battery0 … Battery10
+        int tenths = Math.Clamp((int)Math.Round(level / 10.0), 0, 10);
+        // Battery0 … Battery10, and BatteryCharging0 … BatteryCharging10
+        icon.Glyph = ((char)((charging, tenths) switch { (false, 10) => 0xE83F, (false, _) => 0xE850 + tenths, (true, 10) => 0xEA93, (true, 9) => 0xE83E, _ => 0xE85A + tenths })).ToString();
+        AutomationProperties.SetName(icon, charging ? "Charging" : "");
     }
 
     void Render()
@@ -124,15 +131,20 @@ public sealed partial class PanelWindow : Window
         ShowBattery(BatteryText, BatteryIcon, "", each ? null : Level(Setting.Battery));
         ShowBattery(LeftText, LeftIcon, "L ", Level(Setting.Left));
         ShowBattery(RightText, RightIcon, "R ", Level(Setting.Right));
-        int? Level(Setting setting) => values.TryGetValue(setting, out byte level) && (level > 0 || setting == Setting.Battery) ? level : null;
+        ShowBattery(CaseText, CaseIcon, "Case ", Level(Setting.ChargingCase));
+        byte? Level(Setting setting) => values.TryGetValue(setting, out byte level) && (level > 0 || setting == Setting.Battery) ? level : null;
 
+        bool isApple = headphones.Unsupported is { } other && (other.Contains("AirPods") || other.Contains("Beats"));
         Message.Text = link switch
         {
+            Link.Disconnected when isApple => $"{headphones.Unsupported} can't be controlled from Windows.", // it keeps apps away from the connection they use
+            Link.Disconnected when headphones.Unsupported != null => $"{headphones.Unsupported} can't be controlled from here yet.",
             Link.Disconnected => "Not connected. Connect your headphones from Bluetooth settings.",
             Link.Silent => "The headphones aren't answering. Close their app on your phone. If that doesn't help, turn the headphones off and on.",
             _ => "",
         };
         Message.Visibility = Shown(Message.Text != "");
+        AskForIt.Visibility = Shown(link == Link.Disconnected && headphones.Unsupported != null && !isApple);
 
         bool hasNoise = values.TryGetValue(Setting.Noise, out byte noise);
         NoiseSection.Visibility = Shown(hasNoise);
