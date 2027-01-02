@@ -6,7 +6,7 @@
 
 | Mac | Windows |
 | :-: | :-: |
-| <img src="mac/panel.png" alt="The Mac panel in light and dark mode" width="400"> | <img src="windows/panel.png" alt="The Windows panel in light and dark mode" width="400"> |
+| <img src="mac/panel.png" alt="The Mac panel with SOUNDPEATS Space Pro, and with oraimo SpaceBuds Fit in dark mode" width="400"> | <img src="windows/panel.png" alt="The Windows panel with SOUNDPEATS C30, and with oraimo SpaceBuds Fit in dark mode" width="400"> |
 
 Control your headphones and earbuds from the Mac menu bar or the Windows taskbar, the way you control AirPods. No phone needed.
 
@@ -154,6 +154,6 @@ For Nothing and CMF, they come from [nada](https://github.com/chukfinley/nada), 
 
 ## License
 
-[MIT](LICENSE): you can use, change and share the code, as long as you keep the notice. All of it was written for this app. None was copied from the projects above.
+[MIT](LICENSE): you can use, change and share the code, as long as you keep the notice. It was written for this app; the projects above are where the commands were learned.
 
 This is an unofficial app. It isn't made or endorsed by SOUNDPEATS, oraimo, Nothing or any other headphone brand.
