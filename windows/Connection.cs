@@ -23,7 +23,7 @@ static class Nearby
         {
             foreach (var info in await DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true)))
             {
-                if (!Pair.CanControl(info.Name)) continue;
+                if (Brand.LanguageOf(info.Name) == null) continue;
                 if (!devices.TryGetValue(info.Id, out var device) || device.ConnectionStatus != BluetoothConnectionStatus.Connected)
                 {
                     devices.Remove(info.Id);
@@ -39,6 +39,23 @@ static class Nearby
         return pairs;
     }
 
+    /// The name of connected headphones of another brand.
+    public static async Task<string?> Unsupported()
+    {
+        try
+        {
+            foreach (var info in await DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected)))
+            {
+                if (Brand.LanguageOf(info.Name) != null) continue;
+                using var device = await BluetoothDevice.FromIdAsync(info.Id);
+                if (device?.ClassOfDevice is { MajorClass: BluetoothMajorClass.AudioVideo, MinorClass: BluetoothMinorClass.AudioVideoWearableHeadset
+                    or BluetoothMinorClass.AudioVideoHandsFree or BluetoothMinorClass.AudioVideoHeadphones }) return device.Name;
+            }
+        }
+        catch { }
+        return null;
+    }
+
     /// The one Windows plays sound through. Its name is part of the sound device's, as in "Headphones (SOUNDPEATS C30)".
     public static async Task<Pair?> Playing(List<Pair> pairs)
     {
@@ -50,7 +67,8 @@ static class Nearby
         catch { return null; } // no sound device at all
     }
 
-    public static Connection ConnectionTo(Pair pair) => pair.UsesLowEnergy ? new LowEnergy(devices[pair.Id].BluetoothAddress) : new SerialPort(devices[pair.Id]);
+    public static Connection ConnectionTo(Pair pair) => pair.UsesLowEnergy ? new LowEnergy(devices[pair.Id].BluetoothAddress)
+        : new SerialPort(devices[pair.Id], pair.Language is NothingEar ? RfcommServiceId.FromUuid(NothingEar.Service) : RfcommServiceId.SerialPort);
 }
 
 /// What carries the commands, next to the connection that carries the sound. Used once: opened, then closed.
@@ -72,8 +90,8 @@ abstract class Connection
     public virtual void Close() => IsOpen = false;
 }
 
-/// SOUNDPEATS, and oraimo with a Bluetrum chip: the headphones' serial port service.
-sealed class SerialPort(BluetoothDevice device) : Connection
+/// SOUNDPEATS, oraimo with a Bluetrum chip, and Nothing: the headphones' serial port service.
+sealed class SerialPort(BluetoothDevice device, RfcommServiceId id) : Connection
 {
     StreamSocket? socket = new();
     DataWriter? writer;
@@ -82,7 +100,8 @@ sealed class SerialPort(BluetoothDevice device) : Connection
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
         timeout.CancelAfter(5000);
-        var services = (await device.GetRfcommServicesForIdAsync(RfcommServiceId.SerialPort, BluetoothCacheMode.Cached).AsTask(timeout.Token)).Services;
+        var services = (await device.GetRfcommServicesForIdAsync(id, BluetoothCacheMode.Cached).AsTask(timeout.Token)).Services;
+        if (services.Count == 0) services = (await device.GetRfcommServicesForIdAsync(id, BluetoothCacheMode.Uncached).AsTask(timeout.Token)).Services;
         if (services.Count == 0) return;
         await socket!.ConnectAsync(services[0].ConnectionHostName, services[0].ConnectionServiceName).AsTask(timeout.Token);
         foreach (var service in services) service.Dispose();

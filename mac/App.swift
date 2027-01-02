@@ -50,6 +50,8 @@ import SwiftUI
     @Published private(set) var pairs: [Pair] = []
     @Published private(set) var shown: String?
     struct Pair: Identifiable, Equatable { let id, name: String }
+    /// Headphones that are connected but can't be controlled. Only looked for when there are none that can.
+    @Published private(set) var unsupported: String?
     /// The settings this model has: the ones it answers. All of them until it has been asked.
     @Published private(set) var supported = Set(Setting.allCases)
 
@@ -158,13 +160,15 @@ import SwiftUI
             guard let device, let pair = device.addressString else {
                 hangUp()
                 if isHeld(chosen) { link = .connecting } else { (link, values, early, failures) = (.disconnected, [:], [:], 0) }
+                let other = Self.unsupportedDevice
+                if unsupported != other { unsupported = other }
                 try? await Task.sleep(for: .seconds(1))
                 continue
             }
             if pair != shown {
                 hangUp()
                 if let shown { remembered[shown] = values }
-                (shown, name, language, early, wantedNoise) = (pair, device.name, Self.language(of: device), [:], nil)
+                (shown, name, language, early, wantedNoise) = (pair, device.name, Self.language(of: device) ?? Soundpeats(), [:], nil)
                 values = remembered[pair] ?? [:]
                 supported = values.isEmpty ? Set(Setting.allCases.filter { language.ask($0) != nil }) : Set(values.keys)
                 link = values.isEmpty ? .connecting : .ready
@@ -180,6 +184,8 @@ import SwiftUI
             if Task.isCancelled { return }
             let opened = isOpen, before = replyCount
             if opened {
+                // Some want the new noise mode together with its strength, so that has to be known first.
+                if early[.noise] != nil { await request(language.ask(.noise)) }
                 while let (setting, value) = early.first {
                     await send(setting, value)
                     early[setting] = nil
@@ -203,23 +209,23 @@ import SwiftUI
         }
     }
 
-    private static func isOraimo(_ device: IOBluetoothDevice) -> Bool { Oraimo.hasBluetrumChip(device.name ?? "") != nil }
-    private static func usesLowEnergy(_ device: IOBluetoothDevice) -> Bool { Oraimo.hasBluetrumChip(device.name ?? "") == false }
-    private static func isSoundpeats(_ device: IOBluetoothDevice) -> Bool {
-        device.name?.localizedCaseInsensitiveContains("SOUNDPEATS") == true
-    }
-    private static func language(of device: IOBluetoothDevice) -> Language {
-        let name = device.name ?? "", oneBattery = Oraimo.hasOneBattery(name)
-        return switch Oraimo.hasBluetrumChip(name) {
-        case true?: Bluetrum(oneBattery: oneBattery)
-        case false?: JieLi(oneBattery: oneBattery)
-        case nil: Soundpeats()
-        }
-    }
+    private static func language(of device: IOBluetoothDevice) -> Language? { headphoneLanguage(device.name ?? "") }
+    private static func usesLowEnergy(_ device: IOBluetoothDevice) -> Bool { language(of: device) is JieLi }
+    private static var paired: [IOBluetoothDevice] { IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? [] }
     private static var devices: [IOBluetoothDevice] {
-        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).filter {
-            isSoundpeats($0) && $0.isConnected() || isOraimo($0) && soundDevice($0) != nil
+        paired.filter {
+            switch language(of: $0) {
+            case nil: false
+            case is JieLi, is Bluetrum: soundDevice($0) != nil
+            default: $0.isConnected()
+            }
         }
+    }
+    private static var unsupportedDevice: String? {
+        let kinds = [kBluetoothDeviceClassMinorAudioHeadset, kBluetoothDeviceClassMinorAudioHandsFree, kBluetoothDeviceClassMinorAudioHeadphones]
+        return paired.first {
+            language(of: $0) == nil && $0.isConnected() && $0.deviceClassMajor == kBluetoothDeviceClassMajorAudio && kinds.contains(Int($0.deviceClassMinor))
+        }?.name
     }
     /// What the Mac plays sound through them with. For oraimo it's also how to tell that they're connected: closing our
     /// Bluetooth LE connection turns isConnected() false while the sound goes on, and opening it looks like they've just connected.
@@ -239,9 +245,11 @@ import SwiftUI
 
     /// The channel of the headphones' serial port service. It differs by model: 1 on a Space Pro, 11 on an H3.
     private func controlChannel(_ device: IOBluetoothDevice) async -> BluetoothRFCOMMChannelID {
-        var id: BluetoothRFCOMMChannelID = 1
+        let own = language is NothingEar
+        let service = own ? IOBluetoothSDPUUID(bytes: NothingEar.service, length: 16) : IOBluetoothSDPUUID(uuid16: 0x1101)
+        var id: BluetoothRFCOMMChannelID = own ? NothingEar.channel : 1
         func find() -> Bool {
-            device.getServiceRecord(for: IOBluetoothSDPUUID(uuid16: 0x1101))?.getRFCOMMChannelID(&id) == kIOReturnSuccess
+            device.getServiceRecord(for: service)?.getRFCOMMChannelID(&id) == kIOReturnSuccess
         }
         if find() { return id }
         device.performSDPQuery(nil) // macOS has no record of this pair's services yet
@@ -250,7 +258,7 @@ import SwiftUI
     }
 
     private func open(_ device: IOBluetoothDevice) async {
-        language = Self.language(of: device)
+        language = Self.language(of: device) ?? Soundpeats()
         if Self.usesLowEnergy(device) { return await openLowEnergy(device) }
         openResult = nil
         var new: IOBluetoothRFCOMMChannel?
@@ -265,6 +273,7 @@ import SwiftUI
         guard openResult == kIOReturnSuccess else { return hangUp() }
         // Commands sent the instant the channel opens can be dropped.
         try? await Task.sleep(for: .milliseconds(300))
+        await request(language.hello())
     }
 
     private func openLowEnergy(_ device: IOBluetoothDevice) async {
@@ -306,7 +315,7 @@ import SwiftUI
     private func receive(_ bytes: [UInt8]) {
         let replies = language.feed(bytes)
         replyCount += replies.count
-        for r in replies {
+        for r in replies where early[r.setting] == nil { // a click that's still waiting says what it should be
             if r.setting == .noise, let wantedNoise {
                 if r.value != wantedNoise { continue } // not yet
                 self.wantedNoise = nil
@@ -348,10 +357,13 @@ struct Panel: View {
                 if headphones.values[.left] == nil { battery(.battery) }
             }
             if headphones.values[.left] != nil {
-                HStack(spacing: 14) { battery(.left, "L"); battery(.right, "R") }.padding(.top, -4)
+                HStack(spacing: 10) { battery(.left, "L"); battery(.right, "R"); battery(.chargingCase, "Case") }.font(.callout).padding(.top, -4)
             }
             if let message {
                 Text(message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if headphones.link == .disconnected, let other = headphones.unsupported, !isApple(other) {
+                Link("Ask for it to be added", destination: feedback).font(.callout)
             }
             if headphones.link != .disconnected {
                 Group {
@@ -393,6 +405,12 @@ struct Panel: View {
                 Button("Quit") { NSApp.terminate(nil) }
             }
             .controlSize(.small)
+            HStack {
+                Text("Version \(appVersion)").foregroundStyle(.secondary)
+                Spacer()
+                Link("Report a problem", destination: feedback)
+            }
+            .font(.caption)
         }
         .padding(14)
         .frame(width: 280)
@@ -400,18 +418,27 @@ struct Panel: View {
 
     private var message: String? {
         switch headphones.link {
-        case .disconnected: "Not connected. Connect your headphones from the Bluetooth menu."
+        case .disconnected:
+            if let other = headphones.unsupported {
+                isApple(other) ? "Your Mac has its own controls for \(other). Click Sound in Control Center." : "\(other) can't be controlled from here yet."
+            } else {
+                "Not connected. Connect your headphones from the Bluetooth menu."
+            }
         case .silent: "The headphones aren't answering. Close their app on your phone. If that doesn't help, turn the headphones off and on."
         case .connecting, .ready: nil
         }
     }
 
+    private func isApple(_ name: String) -> Bool { name.contains("AirPods") || name.contains("Beats") }
+
     @ViewBuilder private func battery(_ setting: Setting, _ side: String? = nil) -> some View {
-        if let level = headphones.values[setting], side == nil || level > 0 {
-            HStack(spacing: 5) {
-                if let side { Text(side).accessibilityLabel(side == "L" ? "Left" : "Right") }
+        if let value = headphones.values[setting], side == nil || value > 0 {
+            let level = value & 0x7F, charging = value > 0x7F
+            HStack(spacing: 4) {
+                if let side { Text(side).accessibilityLabel(side == "L" ? "Left" : side == "R" ? "Right" : side) }
                 Text("\(level)%").monospacedDigit()
-                Image(systemName: "battery.\(Int((Double(level) / 25).rounded()) * 25)percent").accessibilityHidden(true)
+                Image(systemName: charging ? "battery.100percent.bolt" : "battery.\(Int((Double(level) / 25).rounded()) * 25)percent")
+                    .accessibilityHidden(!charging).accessibilityLabel("Charging")
             }
             .foregroundStyle(.secondary)
         }

@@ -9,17 +9,43 @@ namespace SpacePro;
 enum Setting : byte
 {
     Battery = 0x06, Game = 0x0E, Noise = 0x10, DualDevice = 0x14, Movie = 0x27,
-    Spatial = 0xF0, InEar = 0xF1, Left = 0xF2, Right = 0xF3, // only oraimo; the last two are each earbud's battery, 0 if it's away
+    Spatial = 0xF0, InEar = 0xF1, Left = 0xF2, Right = 0xF3, ChargingCase = 0xF4, // not SOUNDPEATS; the last three are batteries
 }
 
 /// How one brand's headphones are asked about a setting, and how one is changed. Values are always: battery in percent,
-/// noise control 0 off, 1 noise cancellation, 2 transparency, and the rest 0 or 1. Null means the brand doesn't have it.
+/// with the top bit on while it charges, noise control 0 off, 1 noise cancellation, 2 transparency, and the rest 0 or 1.
+/// Null means the brand doesn't have it.
 interface ILanguage
 {
+    /// Sent once, before anything else.
+    byte[]? Hello() => null;
     byte[]? Ask(Setting setting);
     byte[]? Set(Setting setting, byte value);
     /// Splits what arrives into replies; they can arrive glued together or cut in half.
     List<(Setting Setting, byte Value)> Feed(byte[] bytes);
+}
+
+static class Brand
+{
+    /// Null if this app can't control them.
+    public static ILanguage? LanguageOf(string name) => Oraimo.HasBluetrumChip(name) switch
+    {
+        true => new Bluetrum(Oraimo.HasOneBattery(name)),
+        false => new JieLi(Oraimo.HasOneBattery(name)),
+        null when NothingEar.Made(name) => new NothingEar(name),
+        null => name.Contains("SOUNDPEATS", StringComparison.OrdinalIgnoreCase) ? new Soundpeats() : null,
+    };
+
+    /// Earbuds send a level for each of them and for the case, with the top bit on while it charges. 0 is one that's away,
+    /// or a case that says nothing. The battery is the lowest of both earbuds, or the only one headphones have.
+    public static List<(Setting, byte)> Batteries(params byte[] levels)
+    {
+        levels = [.. levels.Select(b => (b & 0x7F) is >= 1 and <= 100 ? b : (byte)0)];
+        byte lowest = levels.Take(2).Where(b => b > 0).DefaultIfEmpty().MinBy(b => b & 0x7F);
+        if (lowest == 0) return [];
+        return levels.Length == 1 ? [(Setting.Battery, lowest)]
+            : [(Setting.Battery, lowest), (Setting.Left, levels[0]), (Setting.Right, levels[1]), (Setting.ChargingCase, levels[2])];
+    }
 }
 
 sealed class Soundpeats : ILanguage

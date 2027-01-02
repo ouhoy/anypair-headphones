@@ -10,7 +10,7 @@
     <AssemblyName>SpacePro</AssemblyName>
     <AssemblyTitle>Anypair Headphones</AssemblyTitle>
     <Product>Anypair Headphones</Product>
-    <Version>1.8</Version>
+    <Version>1.9</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\logo\Logo.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>

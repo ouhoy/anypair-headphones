@@ -4,15 +4,10 @@ enum Link { Connecting, Ready, Silent, Disconnected }
 
 record Pair(string Id, string Name)
 {
-    /// oraimo with a JieLi chip. The others use the serial port service.
-    public bool UsesLowEnergy => Oraimo.HasBluetrumChip(Name) == false;
-    public static bool CanControl(string name) => name.Contains("SOUNDPEATS", StringComparison.OrdinalIgnoreCase) || Oraimo.HasBluetrumChip(name) != null;
-    public ILanguage Language => Oraimo.HasBluetrumChip(Name) switch
-    {
-        true => new Bluetrum(Oraimo.HasOneBattery(Name)),
-        false => new JieLi(Oraimo.HasOneBattery(Name)),
-        null => new Soundpeats(),
-    };
+    /// A new one each time: it remembers what the headphones said.
+    public ILanguage Language => Brand.LanguageOf(Name) ?? new Soundpeats();
+    /// oraimo with a JieLi chip. The others use a serial port service.
+    public bool UsesLowEnergy => Language is JieLi;
 }
 
 /// Holds the control channel only while the panel is open: the headphones answer one client at a
@@ -23,6 +18,8 @@ sealed class Headphones
     /// The pairs that are connected and can be controlled, and the one being shown.
     public List<Pair> Pairs { get; private set; } = [];
     public Pair? Shown { get; private set; }
+    /// Headphones that are connected but can't be controlled. Only looked for when there are none that can.
+    public string? Unsupported { get; private set; }
     /// Only the settings the headphones have answered, so a model without one of them just doesn't show it.
     public Dictionary<Setting, byte> Values { get; private set; } = [];
     public event Action? Changed;
@@ -160,6 +157,13 @@ sealed class Headphones
                     failures = 0;
                     SetLink(Link.Disconnected);
                 }
+                var other = await Nearby.Unsupported();
+                if (stop.IsCancellationRequested) return;
+                if (other != Unsupported)
+                {
+                    Unsupported = other;
+                    Changed?.Invoke();
+                }
                 await Sleep(1000, stop);
                 continue;
             }
@@ -188,6 +192,8 @@ sealed class Headphones
             int before = replyCount;
             if (opened)
             {
+                // Some want the new noise mode together with its strength, so that has to be known first.
+                if (early.ContainsKey(Setting.Noise)) await Request(language.Ask(Setting.Noise));
                 while (early.Count > 0)
                 {
                     var (setting, value) = early.First();
@@ -229,6 +235,7 @@ sealed class Headphones
         // Those on Bluetooth LE usually take 2 or 3 seconds, but never answer while their phone app has them.
         if (await Task.WhenAny(open, Sleep(5000, stop)) != open && !stop.IsCancellationRequested) SetLink(pair.UsesLowEnergy ? Link.Silent : Link.Connecting);
         await open;
+        await Request(language.Hello());
     }
 
     void Receive(byte[] bytes)
@@ -239,6 +246,7 @@ sealed class Headphones
         bool changed = false;
         foreach (var (setting, value) in replies)
         {
+            if (early.ContainsKey(setting)) continue; // a click that's still waiting says what it should be
             if (setting == Setting.Noise && wantedNoise != null)
             {
                 if (value != wantedNoise) continue; // not yet

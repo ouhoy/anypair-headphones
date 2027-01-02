@@ -5,7 +5,7 @@ set -e
 cd "${0:h}"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 app="Anypair Headphones.app"
-swiftc Protocol.swift JieLi.swift Bluetrum.swift Update.swift check/main.swift -o "$tmp/check" & jobs=($!)
+swiftc Protocol.swift JieLi.swift Bluetrum.swift NothingEar.swift Update.swift check/main.swift -o "$tmp/check" & jobs=($!)
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos14 *.swift -o "$tmp/$arch" & jobs+=($!)
 done

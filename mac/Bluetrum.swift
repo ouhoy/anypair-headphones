@@ -46,7 +46,7 @@ struct Bluetrum: Language {
     }
 
     mutating func ask(_ setting: Setting) -> [UInt8]? {
-        guard let item = Self.items[setting] else { return nil } // the battery's answer has left and right
+        guard let item = Self.items[setting] else { return nil } // the battery's answer has all of them
         return frame(0x27, setting == .battery ? [0xFE, 0, item, 0] : [item, 0]) // FE: what the model can do
     }
 
@@ -91,10 +91,9 @@ struct Bluetrum: Language {
         }
     }
 
-    /// Left, right and case, each with a top bit for charging; 0 is an earbud that's away. Both kinds of chip send this.
+    /// Left, right and case. Both kinds of chip send this, and headphones may leave some of it out.
     static func battery(_ value: [UInt8], oneBattery: Bool) -> [(setting: Setting, value: UInt8)] {
-        let levels = value.prefix(2).map { $0 & 0x7F }.map { $0 <= 100 ? $0 : 0 }
-        guard let lowest = levels.filter({ $0 > 0 }).min() else { return [] }
-        return oneBattery ? [(.battery, lowest)] : [(.battery, lowest), (.left, levels[0]), (.right, levels.last!)]
+        let value = value + [0, 0, 0]
+        return oneBattery ? batteries(value[0] > 0 ? value[0] : value[1]) : batteries(value[0], value[1], value[2])
     }
 }

@@ -26,7 +26,7 @@ struct JieLi: Language {
         case .game: frame(0xC1, [0, 0, 0, 0x20])
         case .noise: frame(0x07, [0xFF, 0, 0, 0x60, 0]) // the current mode, and the list of all
         case .dualDevice, .spatial, .inEar: frame(0xFF, [Self.switches[setting]!, 0])
-        case .movie, .left, .right: nil // the battery's answer has left and right
+        case .movie, .left, .right, .chargingCase: nil // the battery's answer has all of them
         }
     }
 
@@ -35,7 +35,7 @@ struct JieLi: Language {
         case .game: frame(0xC0, [2, 0x05, value + 1])
         case .noise: noiseModes[value].map { frame(0x08, [0xFF, UInt8($0.count + 1), 0x0D] + $0) }
         case .dualDevice, .spatial, .inEar: frame(0xFF, [Self.switches[setting]!, value + 1])
-        case .battery, .movie, .left, .right: nil
+        case .battery, .movie, .left, .right, .chargingCase: nil
         }
     }
 

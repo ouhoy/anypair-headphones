@@ -9,6 +9,10 @@ static class Update
 {
     public const string Page = "https://github.com/ouhoy/anypair-headphones/releases/latest";
     const string Data = "https://api.github.com/repos/ouhoy/anypair-headphones/releases/latest", Argument = "--updated";
+    static readonly Version current = typeof(Update).Assembly.GetName().Version!;
+    public static readonly string Current = current.ToString(current.Build > 0 ? 3 : 2);
+    /// The form for new issues, with the version filled in.
+    public static readonly Uri Feedback = new($"https://github.com/ouhoy/anypair-headphones/issues/new?template=headphones.yml&version={Current}%20on%20Windows");
     static readonly HttpClient client = new() { Timeout = TimeSpan.FromMinutes(10), DefaultRequestHeaders = { { "User-Agent", "Anypair-Headphones" } } };
     static readonly string exe = Environment.ProcessPath!, old = exe + ".old", fresh = exe + ".new";
     static JsonElement release;
@@ -27,7 +31,7 @@ static class Update
             using var latest = JsonDocument.Parse(await client.GetStringAsync(Data));
             release = latest.RootElement.Clone();
             lastCheck = DateTime.UtcNow;
-            return Newer(release.GetProperty("tag_name").GetString(), typeof(Update).Assembly.GetName().Version!);
+            return Newer(release.GetProperty("tag_name").GetString(), current);
         }
         catch { return null; } // offline: try again next time
     }
