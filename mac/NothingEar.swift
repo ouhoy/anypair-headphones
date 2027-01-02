@@ -26,7 +26,7 @@ struct NothingEar: Language {
     /// Nothing also makes phones and watches.
     static func made(_ name: String) -> Bool {
         let name = name.lowercased()
-        return name.hasPrefix("ear (") || ["nothing ", "cmf "].contains(where: name.contains)
+        return name.hasPrefix("ear (") || name == "buds pro" || ["nothing ", "cmf "].contains(where: name.contains)
             && ["ear", "buds", "headphone", "neckband", "clip"].contains(where: name.contains)
     }
 

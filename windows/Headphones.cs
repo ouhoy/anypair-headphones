@@ -192,15 +192,15 @@ sealed class Headphones
             int before = replyCount;
             if (opened)
             {
-                // Some want the new noise mode together with its strength, so that has to be known first.
-                if (early.ContainsKey(Setting.Noise)) await Request(language.Ask(Setting.Noise));
-                while (early.Count > 0)
+                foreach (var setting in Enum.GetValues<Setting>()) await Request(language.Ask(setting));
+                // Not before the questions: some refuse changes until they've been asked something, or want the noise
+                // mode together with the strength they answered.
+                while (early.Count > 0 && replyCount > before)
                 {
                     var (setting, value) = early.First();
                     await Send(setting, value);
                     early.Remove(setting);
                 }
-                foreach (var setting in Enum.GetValues<Setting>()) await Request(language.Ask(setting));
                 if (stop.IsCancellationRequested) return;
             }
             if (replyCount > before)

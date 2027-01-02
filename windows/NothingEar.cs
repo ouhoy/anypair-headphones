@@ -23,7 +23,7 @@ sealed class NothingEar(string name) : ILanguage
     public static bool Made(string name)
     {
         name = name.ToLowerInvariant();
-        return name.StartsWith("ear (") || (name.Contains("nothing ") || name.Contains("cmf ")) && new[] { "ear", "buds", "headphone", "neckband", "clip" }.Any(name.Contains);
+        return name.StartsWith("ear (") || name == "buds pro" || (name.Contains("nothing ") || name.Contains("cmf ")) && new[] { "ear", "buds", "headphone", "neckband", "clip" }.Any(name.Contains);
     }
 
     byte[] Frame(byte kind, byte command, params byte[] data)

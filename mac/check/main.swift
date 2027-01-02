@@ -92,10 +92,10 @@ check(ear.feed(reply("07 40", "", control: "62")).isEmpty && ear.ask(.battery)?[
 var one = NothingEar(name: "Nothing ear (1)"), buds2a = NothingEar(name: "CMF Buds 2a")
 check(one.ask(.battery) == bytes("55 40 01 07 C0 00 00 00"), "Ear (1) takes no checksum")
 check(buds2a.ask(.spatial) == nil && one.ask(.movie) == nil && one.hello() == bytes("55 40 01 01 C0 00 00 01"), "what they don't have, and the hello")
-for name in ["Nothing ear (1)", "Ear (2)", "Nothing Ear", "Nothing Ear (open)", "Nothing Headphone (1)", "CMF Buds Pro 2", "CMF Headphone Pro", "CMF Neckband Pro", "CMF Clip Pro"] {
+for name in ["Nothing ear (1)", "Ear (2)", "Nothing Ear", "Nothing Ear (open)", "Nothing Headphone (1)", "CMF Buds Pro 2", "CMF Headphone Pro", "CMF Neckband Pro", "CMF Clip Pro", "Buds Pro"] {
     check(headphoneLanguage(name) is NothingEar, name)
 }
-for name in ["Nothing Phone (2)", "CMF Watch Pro", "CMF Phone 1", "WH-1000XM5", "Abdallah’s AirPods"] { check(headphoneLanguage(name) == nil, name) }
+for name in ["Nothing Phone (2)", "CMF Watch Pro", "CMF Phone 1", "Galaxy Buds Pro", "WH-1000XM5", "Abdallah’s AirPods"] { check(headphoneLanguage(name) == nil, name) }
 check(headphoneLanguage("SOUNDPEATS Space Pro") is Soundpeats && headphoneLanguage("oraimo FreePods 4") is Bluetrum && headphoneLanguage("oraimo SpaceBuds Fit") is JieLi, "the other brands")
 for name in ["SOUNDPEATS Space Pro", "oraimo Watch 6 Nano", "oraimo SpaceBox Pro", "Necklace"] { check(Oraimo.hasBluetrumChip(name) == nil, name) }
 

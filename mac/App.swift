@@ -184,13 +184,13 @@ import SwiftUI
             if Task.isCancelled { return }
             let opened = isOpen, before = replyCount
             if opened {
-                // Some want the new noise mode together with its strength, so that has to be known first.
-                if early[.noise] != nil { await request(language.ask(.noise)) }
-                while let (setting, value) = early.first {
+                for s in Setting.allCases { await request(language.ask(s)) }
+                // Not before the questions: some refuse changes until they've been asked something, or want the noise
+                // mode together with the strength they answered.
+                while replyCount > before, let (setting, value) = early.first {
                     await send(setting, value)
                     early[setting] = nil
                 }
-                for s in Setting.allCases { await request(language.ask(s)) }
                 // A dropped request looks just like a setting the model doesn't have, so ask twice before hiding it.
                 if link != .ready { for s in Setting.allCases where values[s] == nil { await request(language.ask(s)) } }
                 if Task.isCancelled { return }

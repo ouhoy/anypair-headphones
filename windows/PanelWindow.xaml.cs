@@ -134,15 +134,17 @@ public sealed partial class PanelWindow : Window
         ShowBattery(CaseText, CaseIcon, "Case ", Level(Setting.ChargingCase));
         byte? Level(Setting setting) => values.TryGetValue(setting, out byte level) && (level > 0 || setting == Setting.Battery) ? level : null;
 
+        bool isApple = headphones.Unsupported is { } other && (other.Contains("AirPods") || other.Contains("Beats"));
         Message.Text = link switch
         {
+            Link.Disconnected when isApple => $"{headphones.Unsupported} can't be controlled from Windows.", // it keeps apps away from the connection they use
             Link.Disconnected when headphones.Unsupported != null => $"{headphones.Unsupported} can't be controlled from here yet.",
             Link.Disconnected => "Not connected. Connect your headphones from Bluetooth settings.",
             Link.Silent => "The headphones aren't answering. Close their app on your phone. If that doesn't help, turn the headphones off and on.",
             _ => "",
         };
         Message.Visibility = Shown(Message.Text != "");
-        AskForIt.Visibility = Shown(link == Link.Disconnected && headphones.Unsupported != null);
+        AskForIt.Visibility = Shown(link == Link.Disconnected && headphones.Unsupported != null && !isApple);
 
         bool hasNoise = values.TryGetValue(Setting.Noise, out byte noise);
         NoiseSection.Visibility = Shown(hasNoise);

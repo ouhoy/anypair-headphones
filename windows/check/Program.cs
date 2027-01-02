@@ -80,9 +80,9 @@ Check(ear.Feed(Reply("07 40", "", "62")).Count == 0 && ear.Ask(Setting.Battery)!
 var one = new NothingEar("Nothing ear (1)");
 Check(one.Ask(Setting.Battery)!.SequenceEqual(Bytes("55 40 01 07 C0 00 00 00")), "Ear (1) takes no checksum");
 Check(new NothingEar("CMF Buds 2a").Ask(Setting.Spatial) == null && one.Ask(Setting.Movie) == null && one.Hello()!.SequenceEqual(Bytes("55 40 01 01 C0 00 00 01")), "what they don't have, and the hello");
-foreach (var name in new[] { "Nothing ear (1)", "Ear (2)", "Nothing Ear", "Nothing Ear (open)", "Nothing Headphone (1)", "CMF Buds Pro 2", "CMF Headphone Pro", "CMF Neckband Pro", "CMF Clip Pro" })
+foreach (var name in new[] { "Nothing ear (1)", "Ear (2)", "Nothing Ear", "Nothing Ear (open)", "Nothing Headphone (1)", "CMF Buds Pro 2", "CMF Headphone Pro", "CMF Neckband Pro", "CMF Clip Pro", "Buds Pro" })
     Check(Brand.LanguageOf(name) is NothingEar, name);
-foreach (var name in new[] { "Nothing Phone (2)", "CMF Watch Pro", "CMF Phone 1", "WH-1000XM5", "AirPods Pro" }) Check(Brand.LanguageOf(name) == null, name);
+foreach (var name in new[] { "Nothing Phone (2)", "CMF Watch Pro", "CMF Phone 1", "Galaxy Buds Pro", "WH-1000XM5", "AirPods Pro" }) Check(Brand.LanguageOf(name) == null, name);
 Check(Brand.LanguageOf("SOUNDPEATS Space Pro") is Soundpeats && Brand.LanguageOf("oraimo FreePods 4") is Bluetrum && Brand.LanguageOf("oraimo SpaceBuds Fit") is JieLi, "the other brands");
 
 foreach (var name in new[] { "FreePods 3C", "FreePods Pro+", "AirBuds 4", "SpaceBuds", "SpaceBuds Fit", "SpaceBuds 2", "SpaceBuds 2i", "SpaceBuds Neo", "SpaceBuds Neo+",
